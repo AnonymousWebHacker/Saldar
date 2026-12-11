@@ -58,6 +58,7 @@
      * light and readable.
      */
     --color-chrome: #1c1845;
+    --color-chrome-sidebar: color-mix(in srgb, var(--color-chrome) 36%, #1c202a);
     --color-chrome-raised: #262157;
     --color-chrome-fg: #f4f3ff;
     --color-chrome-muted: #aaa6d6;
@@ -177,6 +178,7 @@
     --color-header-to: #5f50e8;
 
     --color-chrome: #13111f;
+    --color-chrome-sidebar: color-mix(in srgb, var(--color-chrome) 36%, #1c202a);
     --color-chrome-raised: #1c1930;
     --color-chrome-fg: #eeedf7;
     --color-chrome-muted: #928eb8;

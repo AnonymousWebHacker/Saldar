@@ -1,17 +1,8 @@
 <template>
   <section
-    class="
-      relative p-5 overflow-hidden shadow-card rounded-2xl md:p-7 isolate
-      bg-linear-to-br from-hero-from to-hero-to text-chrome-fg
-    "
+    class="rounded-2xl border border-line-light bg-surface p-5 text-heading shadow-card md:p-7"
     :aria-labelledby="headingId"
   >
-    <!-- A soft light source in the corner, so the panel reads as a surface rather than a flat fill -->
-    <div
-      class="absolute rounded-full pointer-events-none -z-10 -end-28 -top-32 w-96 h-96 bg-chrome-fg/10 blur-3xl"
-      aria-hidden="true"
-    />
-
     <template v-if="loaded">
       <!--
         The heading and the invoices link share the top row, so on a phone the
@@ -19,9 +10,9 @@
       -->
       <div class="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div class="grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-4">
-          <h2 :id="headingId" class="flex items-center min-w-0 gap-2.5 text-sm font-medium text-chrome-fg/80">
+          <h2 :id="headingId" class="flex items-center min-w-0 gap-2.5 text-sm font-medium text-body">
             <span
-              class="flex items-center justify-center w-9 h-9 rounded-xl bg-chrome-fg/12 ring-1 ring-inset ring-chrome-fg/15 text-chrome-fg"
+              class="flex items-center justify-center w-9 h-9 rounded-xl bg-surface-secondary text-muted"
               aria-hidden="true"
             >
               <BaseIcon name="BanknotesIcon" class="w-5 h-5" />
@@ -34,7 +25,7 @@
             to="/admin/invoices/create"
             class="
               inline-flex items-center gap-1.5 h-9 px-3.5 text-sm font-semibold transition-colors rounded-lg shrink-0
-              bg-chrome-fg text-hero-from hover:bg-chrome-fg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chrome-fg
+              bg-btn-primary text-on-primary hover:bg-btn-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
             "
           >
             <BaseIcon name="PlusIcon" class="w-4 h-4" />
@@ -46,24 +37,24 @@
             to="/admin/invoices"
             class="
               inline-flex items-center h-9 px-3.5 text-sm font-medium transition-colors border rounded-lg shrink-0
-              border-chrome-fg/20 bg-chrome-fg/10 hover:bg-chrome-fg/15 focus-visible:outline-2 focus-visible:outline-chrome-fg
+              border-line-default bg-surface text-body hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
             "
           >
             {{ $t('dashboard.receivables.view_invoices') }}
           </router-link>
 
-          <p class="col-span-2 mt-3 font-semibold leading-none tracking-tight text-[2.25rem] sm:text-[2.5rem] md:mt-4 md:text-[3.25rem]">
+          <p class="col-span-2 mt-3 min-w-0 break-words font-semibold leading-none tracking-tight text-[2.25rem] sm:text-[2.5rem] md:mt-4 md:text-[3.25rem]">
             <BaseFormatMoney :amount="displayAmounts.receipts" :currency="companyStore.selectedCompanyCurrency" proportional aria-hidden="true" />
             <BaseFormatMoney :amount="amounts.receipts" :currency="companyStore.selectedCompanyCurrency" class="sr-only" />
           </p>
-          <p class="col-span-2 mt-2 text-sm md:mt-3 text-chrome-fg/75">
+          <p class="col-span-2 mt-2 text-sm md:mt-3 text-muted">
             {{ $t('dashboard.highlights.period') }}
           </p>
         </div>
 
-        <dl class="grid gap-4 border-t border-chrome-fg/20 pt-4 sm:grid-cols-2 xl:border-s xl:border-t-0 xl:ps-6 xl:pt-0">
+        <dl class="grid gap-4 border-t border-line-light pt-4 sm:grid-cols-2 xl:border-s xl:border-t-0 xl:ps-6 xl:pt-0">
           <div v-for="highlight in highlights" :key="highlight.key" class="min-w-0">
-            <dt class="flex items-center gap-2 text-sm font-medium text-chrome-fg/80">
+            <dt class="flex items-center gap-2 text-sm font-medium text-body">
               <BaseIcon :name="highlight.icon" class="w-5 h-5" aria-hidden="true" />
               {{ highlight.label }}
             </dt>
@@ -71,7 +62,7 @@
               <BaseFormatMoney :amount="displayAmounts[highlight.key]" :currency="companyStore.selectedCompanyCurrency" proportional aria-hidden="true" />
               <BaseFormatMoney :amount="amounts[highlight.key]" :currency="companyStore.selectedCompanyCurrency" class="sr-only" />
             </dd>
-            <dd class="mt-1 text-xs text-chrome-fg/75">{{ highlight.detail }}</dd>
+            <dd class="mt-1 text-xs text-muted">{{ highlight.detail }}</dd>
           </div>
         </dl>
       </div>
@@ -98,7 +89,7 @@
             :key="bucket.key"
             class="flex items-center justify-between gap-3 sm:block"
           >
-            <dt class="flex items-center gap-2 text-sm text-chrome-fg/75">
+            <dt class="flex items-center gap-2 text-sm text-muted">
               <span :class="bucket.fill" class="w-2.5 h-2.5 rounded-full shrink-0" aria-hidden="true" />
               {{ bucket.label }}
             </dt>
@@ -109,7 +100,7 @@
               />
               <span
                 v-if="bucket.count !== null && bucket.amount > 0"
-                class="ms-1.5 text-sm font-normal text-chrome-fg/70"
+                class="ms-1.5 text-sm font-normal text-muted"
               >
                 {{ $t('dashboard.receivables.invoice_count', { count: bucket.count }, bucket.count) }}
               </span>
@@ -119,7 +110,7 @@
       </template>
     </template>
 
-    <BaseContentPlaceholders v-else :rounded="true" class="opacity-40">
+    <BaseContentPlaceholders v-else :rounded="true" class="opacity-70">
       <BaseContentPlaceholdersText class="w-24 h-4" :lines="1" />
       <BaseContentPlaceholdersText class="w-64 h-12 mt-3" :lines="1" />
       <BaseContentPlaceholdersText class="w-full h-3 mt-8" :lines="1" />

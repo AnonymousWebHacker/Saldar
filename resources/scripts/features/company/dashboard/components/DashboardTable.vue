@@ -115,7 +115,7 @@ const canCreateEstimate = computed(() => userStore.hasAbilities(ABILITIES.CREATE
       >
         <div class="flex items-center justify-between mb-3">
           <h2 class="flex items-center gap-2.5 font-semibold text-section text-heading">
-            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 text-primary-600" aria-hidden="true">
+            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-surface-secondary text-muted" aria-hidden="true">
               <BaseIcon name="DocumentTextIcon" class="w-4.5 h-4.5" />
             </span>
             {{ $t('dashboard.recent_invoices_card.title') }}
@@ -191,7 +191,7 @@ const canCreateEstimate = computed(() => userStore.hasAbilities(ABILITIES.CREATE
       <div v-if="userStore.hasAbilities(ABILITIES.VIEW_PAYMENT)">
         <div class="flex items-center justify-between mb-3">
           <h2 class="flex items-center gap-2.5 font-semibold text-section text-heading">
-            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 text-primary-600" aria-hidden="true">
+            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-surface-secondary text-muted" aria-hidden="true">
               <BaseIcon name="BanknotesIcon" class="w-4.5 h-4.5" />
             </span>
             {{ $t('dashboard.activity.recent_payments') }}

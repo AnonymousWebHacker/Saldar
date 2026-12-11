@@ -1,6 +1,6 @@
 <template>
-  <!-- The ambient canvas sits behind everything; glass surfaces pick it up -->
-  <div v-if="isAppLoaded" class="flex h-dvh bg-ambient isolate">
+  <!-- A quiet canvas keeps the main action distinct from navigation and data. -->
+  <div v-if="isAppLoaded" class="flex h-dvh bg-surface-tertiary isolate">
     <!-- First stop for keyboard users: past the navigation to the page -->
     <a
       href="#main-content"

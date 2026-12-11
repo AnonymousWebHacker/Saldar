@@ -1,13 +1,13 @@
 <template>
   <section
-    class="@container border glass rounded-xl"
+    class="@container rounded-2xl border border-line-light bg-surface shadow-card"
     aria-labelledby="dashboard-cashflow"
   >
     <template v-if="dashboardStore.isDashboardDataLoaded">
       <div class="px-5 pt-5 md:px-7 md:pt-6">
         <div class="flex items-center justify-between gap-3">
           <h2 id="dashboard-cashflow" class="flex items-center gap-2.5 font-semibold text-section text-heading">
-            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 text-primary-600" aria-hidden="true">
+            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-surface-secondary text-muted" aria-hidden="true">
               <BaseIcon name="PresentationChartLineIcon" class="w-4.5 h-4.5" />
             </span>
             {{ $t('dashboard.cashflow.title') }}
@@ -175,7 +175,7 @@ const kpis = computed<Kpi[]>(() => [
     label: t('dashboard.chart_info.net_income'),
     amount: dashboardStore.totalNetIncome,
     icon: 'ScaleIcon',
-    chip: 'bg-primary-50 text-primary-600',
+    chip: 'bg-surface-secondary text-muted',
   },
 ])
 </script>

@@ -81,6 +81,7 @@
   --color-focus: var(--color-focus);
   --color-overlay: var(--color-overlay);
   --color-chrome: var(--color-chrome);
+  --color-chrome-sidebar: var(--color-chrome-sidebar);
   --color-chrome-raised: var(--color-chrome-raised);
   --color-chrome-fg: var(--color-chrome-fg);
   --color-chrome-muted: var(--color-chrome-muted);
