@@ -1,6 +1,6 @@
 <template>
   <section
-    class="rounded-2xl border border-line-light bg-surface p-5 text-heading shadow-card md:p-7"
+    class="rounded-2xl border border-line-light bg-surface p-5 text-heading shadow-card company-classic:company-summary-classic md:p-7"
     :aria-labelledby="headingId"
   >
     <template v-if="loaded">
@@ -37,7 +37,7 @@
             to="/admin/invoices"
             class="
               inline-flex items-center h-9 px-3.5 text-sm font-medium transition-colors border rounded-lg shrink-0
-              border-line-default bg-surface text-body hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
+              border-line-default bg-surface text-body hover:bg-hover company-classic:border-chrome-fg/20 company-classic:bg-chrome-fg/10 company-classic:hover:bg-chrome-fg/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
             "
           >
             {{ $t('dashboard.receivables.view_invoices') }}

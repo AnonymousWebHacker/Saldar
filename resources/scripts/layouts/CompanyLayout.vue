@@ -1,6 +1,8 @@
 <template>
   <!-- A quiet canvas keeps the main action distinct from navigation and data. -->
-  <div v-if="isAppLoaded" class="flex h-dvh bg-surface-tertiary isolate">
+  <div
+v-if="isAppLoaded" class="flex h-dvh bg-surface-tertiary isolate company-classic:bg-ambient"
+    :data-company-appearance="companyStore.selectedCompany?.appearance ?? 'saldar'">
     <!-- First stop for keyboard users: past the navigation to the page -->
     <a
       href="#main-content"

@@ -3,6 +3,8 @@ import { reactive, ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { required, minLength, helpers } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
+import CompanyAppearancePicker from '../components/CompanyAppearancePicker.vue'
+import type { CompanyAppearance } from '@/scripts/types/domain/company'
 import CustomFieldInput from '@/scripts/features/shared/custom-fields/CustomFieldInput.vue'
 import { useCustomFields } from '@/scripts/features/shared/custom-fields/use-custom-fields'
 import type { CustomFieldValue } from '@/scripts/types/domain/custom-field'
@@ -11,6 +13,7 @@ import { useCompanyStore } from '../../../../stores/company.store'
 import { useModalStore } from '../../../../stores/modal.store'
 
 interface CompanyFormData {
+  appearance: CompanyAppearance
   catalog_type: 'products' | 'services'
   name: string | null
   logo: string | null
@@ -51,20 +54,21 @@ const catalogOptions = computed(() => [
 
 
 const companyForm = reactive<CompanyFormData>({
+  appearance: companyStore.selectedCompany?.appearance ?? 'saldar',
   catalog_type: companyStore.selectedCompany?.catalog_type ?? 'products',
   name: companyStore.selectedCompany?.name ?? null,
   logo: companyStore.selectedCompany?.logo ?? null,
   tax_id: companyStore.selectedCompany?.tax_id ?? null,
   vat_id: companyStore.selectedCompany?.vat_id ?? null,
   address: {
-    address_street_1: (companyStore.selectedCompany?.address as Record<string, string>)?.address_street_1 ?? '',
-    address_street_2: (companyStore.selectedCompany?.address as Record<string, string>)?.address_street_2 ?? '',
-    website: (companyStore.selectedCompany?.address as Record<string, string>)?.website ?? '',
-    country_id: (companyStore.selectedCompany?.address as Record<string, number | null>)?.country_id ?? null,
-    state: (companyStore.selectedCompany?.address as Record<string, string>)?.state ?? '',
-    city: (companyStore.selectedCompany?.address as Record<string, string>)?.city ?? '',
-    phone: (companyStore.selectedCompany?.address as Record<string, string>)?.phone ?? '',
-    zip: (companyStore.selectedCompany?.address as Record<string, string>)?.zip ?? '',
+    address_street_1: companyStore.selectedCompany?.address?.address_street_1 ?? '',
+    address_street_2: companyStore.selectedCompany?.address?.address_street_2 ?? '',
+    website: companyStore.selectedCompany?.address?.website ?? '',
+    country_id: companyStore.selectedCompany?.address?.country_id ?? null,
+    state: companyStore.selectedCompany?.address?.state ?? '',
+    city: companyStore.selectedCompany?.address?.city ?? '',
+    phone: companyStore.selectedCompany?.address?.phone ?? '',
+    zip: companyStore.selectedCompany?.address?.zip ?? '',
   },
 })
 
@@ -150,6 +154,7 @@ async function updateCompanyData(): Promise<void> {
 
   try {
     const res = await companyStore.updateCompany({
+      appearance: companyForm.appearance,
       catalog_type: companyForm.catalog_type,
       ...(yapeQr.value !== undefined ? { yape_qr: yapeQr.value } : {}),
       name: companyForm.name ?? '',
@@ -192,6 +197,8 @@ async function updateCompanyData(): Promise<void> {
       :title="$t('settings.company_info.company_info')"
       :description="$t('settings.company_info.section_description')"
     >
+      <CompanyAppearancePicker v-model="companyForm.appearance" class="mt-5" />
+
       <BaseInputGrid class="mt-5">
         <BaseInputGroup :label="$t('settings.company_info.company_logo')">
           <BaseFileUploader

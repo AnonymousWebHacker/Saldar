@@ -1,10 +1,11 @@
 import { client } from '../client'
 import { API } from '../endpoints'
-import type { Company } from '@/scripts/types/domain/company'
+import type { Company, CompanyAppearance } from '@/scripts/types/domain/company'
 import type { ApiResponse } from '@/scripts/types/api'
 import type { CompanyMailConfig, MailConfig, TestMailPayload } from '@/scripts/types/mail-config'
 
 export interface UpdateCompanyPayload {
+  appearance?: CompanyAppearance
   catalog_type?: 'products' | 'services'
   yape_qr?: string | null
   name: string

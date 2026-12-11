@@ -59,6 +59,7 @@ class CompanyRequest extends FormRequest
                     $fail(__('validation.image', ['attribute' => $attribute]));
                 }
             }],
+            'appearance' => ['sometimes', Rule::in(['saldar', 'classic'])],
             'catalog_type' => ['sometimes', Rule::in(['products', 'services'])],
             'name' => [
                 'required',

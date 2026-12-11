@@ -23,6 +23,7 @@ class AdminCompanyUpdateRequest extends FormRequest
             ] : [
                 'address.country_id' => ['nullable', 'exists:countries,id'],
             ]),
+            'appearance' => ['sometimes', Rule::in(['saldar', 'classic'])],
             'catalog_type' => ['sometimes', Rule::in(['products', 'services'])],
             'name' => [
                 'required',

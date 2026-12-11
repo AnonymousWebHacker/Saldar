@@ -60,6 +60,7 @@ class CompaniesRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
+            'appearance' => ['sometimes', Rule::in(['saldar', 'classic'])],
             'catalog_type' => ['sometimes', Rule::in(['products', 'services'])],
             'name' => [
                 'required',

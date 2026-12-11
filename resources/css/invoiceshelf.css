@@ -40,6 +40,9 @@
 @source "../../Modules/**/resources/dist/**/*.js";
 @source "../../resources/views/**/*.php";
 
+/* A Saldar preview can sit inside a Classic company workspace. */
+@custom-variant company-classic (&:where([data-company-appearance="classic"], [data-company-appearance="classic"] *):not(:where([data-company-appearance="classic"] [data-company-appearance="saldar"], [data-company-appearance="classic"] [data-company-appearance="saldar"] *)));
+
 @theme inline {
   --color-primary-50: var(--color-primary-50);
   --color-primary-100: var(--color-primary-100);
@@ -296,6 +299,14 @@
     radial-gradient(48rem 32rem at 4% 108%, var(--ambient-2), transparent 62%),
     radial-gradient(36rem 26rem at 42% 38%, var(--ambient-3), transparent 70%),
     var(--color-surface-tertiary);
+}
+
+@utility company-summary-classic {
+  background: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
+  /* Remap text only where the summary uses a dark background. */
+  --color-heading: var(--color-chrome-fg);
+  --color-body: var(--color-chrome-fg);
+  --color-muted: var(--color-chrome-fg);
 }
 
 /* Amounts line up in columns wherever they appear */

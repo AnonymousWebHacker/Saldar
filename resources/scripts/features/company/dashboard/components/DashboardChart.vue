@@ -1,6 +1,6 @@
 <template>
   <section
-    class="@container rounded-2xl border border-line-light bg-surface shadow-card"
+    class="@container rounded-2xl border border-line-light bg-surface shadow-card company-classic:glass"
     aria-labelledby="dashboard-cashflow"
   >
     <template v-if="dashboardStore.isDashboardDataLoaded">

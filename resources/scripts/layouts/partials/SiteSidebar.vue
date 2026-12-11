@@ -4,7 +4,7 @@
     :class="[isRail ? 'w-16' : 'w-64']"
     class="
       fixed inset-y-0 start-0 z-30 hidden md:flex flex-col
-      bg-chrome-sidebar text-chrome-fg safe-header
+      bg-chrome-sidebar company-classic:bg-chrome-lit text-chrome-fg safe-header
       transition-[width] duration-200
     "
   >

@@ -3,7 +3,10 @@ import type { Address } from './user'
 import type { Role } from './role'
 import type { User } from './user'
 
+export type CompanyAppearance = 'saldar' | 'classic'
+
 export interface Company {
+  appearance?: CompanyAppearance
   catalog_type?: 'products' | 'services'
   has_yape_qr?: boolean
   yape_qr?: string | null

@@ -124,6 +124,8 @@
           </BaseInputGroup>
         </BaseInputGrid>
 
+        <CompanyAppearancePicker v-model="formData.appearance" class="mt-6" />
+
         <BaseButton
           :loading="isSaving"
           :disabled="isSaving"
@@ -149,6 +151,8 @@
 
 <script setup lang="ts">
 import { reactive, ref, computed, onMounted } from 'vue'
+import CompanyAppearancePicker from '@/scripts/features/company/settings/components/CompanyAppearancePicker.vue'
+import type { CompanyAppearance } from '@/scripts/types/domain/company'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { required, helpers } from '@vuelidate/validators'
@@ -165,6 +169,7 @@ interface OwnerOption {
 }
 
 interface CompanyFormData {
+  appearance: CompanyAppearance
   name: string
   catalog_type: 'products' | 'services'
   currency: number | null
@@ -201,6 +206,7 @@ const isSaving = ref<boolean>(false)
 
 const formData = reactive<CompanyFormData>({
   name: '',
+  appearance: 'saldar',
   catalog_type: 'products',
   currency: null,
   owner_id: null,
@@ -242,6 +248,7 @@ onMounted(async () => {
   const company = response.data
 
   formData.name = company.name
+  formData.appearance = company.appearance ?? 'saldar'
   formData.catalog_type = company.catalog_type ?? 'products'
   formData.vat_id = company.vat_id ?? ''
   formData.tax_id = company.tax_id ?? ''
@@ -299,6 +306,7 @@ async function submitForm(): Promise<void> {
     vat_id: formData.vat_id,
     tax_id: formData.tax_id,
     address: formData.address,
+    appearance: formData.appearance,
     catalog_type: formData.catalog_type,
   }
 

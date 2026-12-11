@@ -112,6 +112,10 @@
       "menu_tax_types": "Tipos de impuestos"
     },
     "company_info": {
+      "appearance": "Apariencia",
+      "appearance_help": "Elige el diseño del espacio de esta empresa. Se aplica con tu modo claro u oscuro.",
+      "appearance_saldar": "Saldar (predeterminado)",
+      "appearance_classic": "InvoiceShelf clásico",
       "catalog_type": "Tipo de catálogo",
       "catalog_products": "Productos",
       "catalog_services": "Servicios",

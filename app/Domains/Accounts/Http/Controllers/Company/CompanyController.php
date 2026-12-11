@@ -56,7 +56,7 @@ class CompanyController extends Controller
         }
 
         CompanySetting::setSettings(
-            $request->safe()->only(['catalog_type']) + ($request->has('yape_qr')
+            $request->safe()->only(['appearance', 'catalog_type']) + ($request->has('yape_qr')
                 ? ['module.payment-gateway-manager.yape_qr' => $request->validated('yape_qr') ?? '']
                 : []),
             $company->id,

@@ -60,7 +60,7 @@ class CompaniesController extends Controller
             );
 
             $this->companyAddressWriter->upsert($company, $request->validated('address'));
-            $this->saveCatalogType($request, $company);
+            $this->saveProfileSettings($request, $company);
 
             return $company;
         });
@@ -81,11 +81,9 @@ class CompaniesController extends Controller
         return response()->json(['success' => true]);
     }
 
-    private function saveCatalogType(Request $request, Company $company): void
+    private function saveProfileSettings(Request $request, Company $company): void
     {
-        if ($request->has('catalog_type')) {
-            CompanySetting::setSettings(['catalog_type' => $request->validated('catalog_type')], $company->id);
-        }
+        CompanySetting::setSettings($request->safe()->only(['appearance', 'catalog_type']), $company->id);
     }
 
     public function update(AdminCompanyUpdateRequest $request, Company $company)
@@ -101,7 +99,7 @@ class CompaniesController extends Controller
             $this->companyAddressWriter->upsert($company, $request->validated('address'));
         }
 
-        $this->saveCatalogType($request, $company);
+        $this->saveProfileSettings($request, $company);
         $company->load(['owner', 'address']);
 
         return new CompanyResource($company);
@@ -117,7 +115,7 @@ class CompaniesController extends Controller
             (int) $request->validated('currency'),
         );
 
-        $this->saveCatalogType($request, $company);
+        $this->saveProfileSettings($request, $company);
 
         if ($request->address) {
             $this->companyAddressWriter->upsert($company, $request->validated('address'));

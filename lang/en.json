@@ -1485,6 +1485,10 @@
       "pdfa_off": "Off"
     },
     "company_info": {
+      "appearance": "Appearance",
+      "appearance_help": "Choose the look of this company workspace. Your light or dark mode preference still applies.",
+      "appearance_saldar": "Saldar (default)",
+      "appearance_classic": "InvoiceShelf classic",
       "catalog_type": "Catalog type",
       "catalog_products": "Products",
       "catalog_services": "Services",

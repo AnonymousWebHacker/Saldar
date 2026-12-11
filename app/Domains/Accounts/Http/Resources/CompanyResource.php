@@ -27,11 +27,12 @@ class CompanyResource extends JsonResource
     {
         $company = $this->resource;
 
-        $profile = CompanySetting::getSettings(['catalog_type', 'module.payment-gateway-manager.yape_qr'], $company->id);
+        $profile = CompanySetting::getSettings(['appearance', 'catalog_type', 'module.payment-gateway-manager.yape_qr'], $company->id);
 
         return [
             'id' => $company->id,
             'name' => $company->name,
+            'appearance' => $profile->get('appearance') === 'classic' ? 'classic' : 'saldar',
             'catalog_type' => $profile->get('catalog_type') ?: 'products',
             'has_yape_qr' => filled($profile->get('module.payment-gateway-manager.yape_qr')),
             'yape_qr' => $this->when(
