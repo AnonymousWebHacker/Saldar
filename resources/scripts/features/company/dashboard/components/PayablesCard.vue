@@ -17,7 +17,7 @@
       <div class="flex flex-wrap gap-4 text-sm font-medium text-primary-600">
         <router-link to="/admin/bills">{{ $t('purchases.bills') }}</router-link>
         <router-link
-          v-if="user.hasAbilities('view-financial-reports')"
+          v-if="canViewPurchasesReport"
           :to="{ path: '/admin/reports', query: { report: 'purchases' } }"
           >{{ $t('purchases.report') }}</router-link
         >
@@ -57,13 +57,22 @@
 import { computed } from 'vue'
 import { useDashboardStore } from '../store'
 import { useCompanyStore } from '@/scripts/stores/company.store'
+import { useGlobalStore } from '@/scripts/stores/global.store'
 import { useUserStore } from '@/scripts/stores/user.store'
 import BaseHelpPopover from '@/scripts/components/base/BaseHelpPopover.vue'
 import PurchaseDate from '../../purchases/components/PurchaseDate.vue'
 const dashboard = useDashboardStore(),
   company = useCompanyStore(),
   user = useUserStore()
-const summary = computed(() => dashboard.payables)
+const global = useGlobalStore()
+const summary = computed(() =>
+  user.hasAbilities('view-bill') && global.mainMenu.some(({ link }) => link === '/admin/bills')
+    ? dashboard.payables
+    : null,
+)
+const canViewPurchasesReport = computed(() =>
+  user.hasAbilities('view-financial-reports') && global.mainMenu.some(({ link }) => link === '/admin/reports'),
+)
 const balances = ['outstanding', 'overdue', 'due_soon', 'due_later'] as const
 const available = ['available_advances', 'available_credits'] as const
 </script>

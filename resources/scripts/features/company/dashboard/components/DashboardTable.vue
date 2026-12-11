@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDashboardStore } from '../store'
+import { dashboardService } from '@/scripts/api/services/dashboard.service'
+import { useCompanyStore } from '@/scripts/stores/company.store'
 import { useUserStore } from '../../../../stores/user.store'
 import InvoiceDropdown from '@/scripts/features/company/invoices/components/InvoiceDropdown.vue'
 
@@ -20,7 +21,7 @@ const ABILITIES = {
   CREATE_ESTIMATE: 'create-estimate',
 } as const
 
-const dashboardStore = useDashboardStore()
+const companyStore = useCompanyStore()
 const { t } = useI18n()
 const userStore = useUserStore()
 
@@ -30,17 +31,20 @@ const dueInvoiceColumns = computed<TableColumn[]>(() => [
   {
     key: 'user',
     label: t('dashboard.recent_invoices_card.customer'),
+    sortable: false,
     mobile: 'title',
   },
   {
     key: 'formattedDueDate',
     label: t('dashboard.recent_invoices_card.due_on'),
+    sortable: false,
     mobile: 'subtitle',
   },
   {
     key: 'due_amount',
     label: t('dashboard.recent_invoices_card.amount_due'),
     align: 'end',
+    sortable: false,
     mobile: 'trailing',
   },
   {
@@ -53,10 +57,25 @@ const dueInvoiceColumns = computed<TableColumn[]>(() => [
 ])
 
 const recentPaymentColumns = computed<TableColumn[]>(() => [
-  { key: 'customer', label: t('dashboard.recent_invoices_card.customer'), mobile: 'title' },
-  { key: 'date', label: t('payments.date'), mobile: 'subtitle' },
-  { key: 'amount', label: t('payments.amount'), align: 'end', mobile: 'trailing' },
+  { key: 'customer', label: t('dashboard.recent_invoices_card.customer'), sortable: false, mobile: 'title' },
+  { key: 'date', label: t('payments.date'), sortable: false, mobile: 'subtitle' },
+  { key: 'method', label: t('payments.payment_mode'), sortable: false, mobile: 'trailing-sub' },
+  { key: 'amount', label: t('payments.amount'), align: 'end', sortable: false, mobile: 'trailing' },
 ])
+
+function tablePage<T>(data: T[], totalCount: number, page: number) {
+  return { data, pagination: { currentPage: page, totalPages: Math.ceil(totalCount / 5), totalCount, count: data.length, limit: 5 } }
+}
+
+async function loadDueInvoices({ page }: { page: number }) {
+  const result = await dashboardService.load({ due_page: page })
+  return tablePage(result.recent_due_invoices, result.recent_due_invoices_total, page)
+}
+
+async function loadRecentPayments({ page }: { page: number }) {
+  const result = await dashboardService.load({ payments_page: page })
+  return tablePage(result.recent_payments, result.recent_payments_total, page)
+}
 
 function invoiceLink(row: { id?: number | string }): string {
   return `/admin/invoices/${row.id}/view`
@@ -111,9 +130,9 @@ const canCreateEstimate = computed(() => userStore.hasAbilities(ABILITIES.CREATE
         </div>
 
         <BaseTable
-          :data="dashboardStore.recentDueInvoices"
+          :key="companyStore.selectedCompany?.id"
+          :data="loadDueInvoices"
           :columns="dueInvoiceColumns"
-          :loading="!dashboardStore.isDashboardDataLoaded"
           :row-to="invoiceLink"
         >
           <template #cell-user="{ row }">
@@ -187,11 +206,13 @@ const canCreateEstimate = computed(() => userStore.hasAbilities(ABILITIES.CREATE
         </div>
 
         <BaseTable
-          :data="dashboardStore.recentPayments"
+          :key="companyStore.selectedCompany?.id"
+          :data="loadRecentPayments"
           :columns="recentPaymentColumns"
-          :loading="!dashboardStore.isDashboardDataLoaded"
           :row-to="paymentLink"
         >
+          <template #cell-method="{ row }">{{ row.data.method ?? '—' }}</template>
+
           <template #cell-amount="{ row }">
             <BaseFormatMoney :amount="row.data.amount" :currency="row.data.currency" />
           </template>

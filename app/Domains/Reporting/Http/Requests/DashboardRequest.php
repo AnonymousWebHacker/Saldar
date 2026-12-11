@@ -24,6 +24,8 @@ class DashboardRequest extends FormRequest
     public function rules(): array
     {
         return $this->reportingPeriodRules() + [
+            'due_page' => ['sometimes', 'integer', 'min:1'],
+            'payments_page' => ['sometimes', 'integer', 'min:1'],
             'hourly_timezone' => ['sometimes', 'required', 'timezone'],
         ];
     }

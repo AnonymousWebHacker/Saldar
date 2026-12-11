@@ -126,11 +126,11 @@ class DashboardController extends Controller
         // appends per credit note for nothing. Neither list needs the relation
         // anyway — credited_status is a resource-level field, and a fully
         // credited invoice has no due amount left, so it never reaches here.
-        $recentDueInvoices = Invoice::with('customer')
+        $recentDueInvoices = $canViewInvoices ? Invoice::with('customer')
             ->whereCompany()->where('base_due_amount', '>', 0)
-            ->take(5)
-            ->latest()
-            ->get();
+            ->latest()->orderByDesc('id')
+            ->paginate(5, ['*'], 'due_page', $request->integer('due_page', 1))
+            : null;
 
         $recentEstimates = Estimate::with('customer')
             ->whereCompany()
@@ -140,16 +140,18 @@ class DashboardController extends Controller
 
         $recentPayments = BouncerFacade::can('view-payment', Payment::class)
             ? Payment::query()->whereCompany()
-                ->with(['customer:id,name', 'currency'])
-                ->orderByDesc('payment_date')->orderByDesc('id')->limit(5)->get()
-                ->map(fn (Payment $payment) => [
+                ->with(['customer:id,name', 'currency', 'paymentMethod:id,name'])
+                ->orderByDesc('payment_date')->orderByDesc('id')
+                ->paginate(5, ['*'], 'payments_page', $request->integer('payments_page', 1))
+                ->through(fn (Payment $payment) => [
                     'id' => $payment->id,
                     'customer' => $payment->customer?->name,
                     'date' => $payment->formattedPaymentDate,
                     'amount' => (int) $payment->amount,
+                    'method' => $payment->paymentMethod?->name,
                     'currency' => $payment->currency,
                 ])
-            : [];
+            : null;
 
         // The recent document lists are gated on the viewer's own document rights and come
         // back empty — never absent — when those are missing. The counters and
@@ -166,8 +168,10 @@ class DashboardController extends Controller
             'total_invoice_count' => $invoiceCount,
             'total_estimate_count' => $estimateCount,
 
-            'recent_due_invoices' => $canViewInvoices ? $recentDueInvoices : [],
-            'recent_payments' => $recentPayments,
+            'recent_due_invoices' => $recentDueInvoices?->items() ?? [],
+            'recent_due_invoices_total' => $recentDueInvoices?->total() ?? 0,
+            'recent_payments' => $recentPayments?->items() ?? [],
+            'recent_payments_total' => $recentPayments?->total() ?? 0,
             'recent_estimates' => BouncerFacade::can('view-estimate', Estimate::class) ? $recentEstimates : [],
 
             'chart_data' => $chartData,

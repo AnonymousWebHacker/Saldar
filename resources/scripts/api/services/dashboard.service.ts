@@ -3,6 +3,8 @@ import { API } from '../endpoints'
 import type { PurchasePayables } from '@/scripts/types/domain/purchase'
 
 export interface DashboardParams {
+  due_page?: number
+  payments_page?: number
   hourly_timezone?: string
   previous_year?: number
   from_date?: string
@@ -73,7 +75,9 @@ export interface DashboardResponse {
       name: string
     }
   }>
-  recent_payments: Array<{ id: number; customer: string | null; date: string; amount: number; currency: UpcomingRecurringInvoice['currency'] }>
+  recent_due_invoices_total: number
+  recent_payments_total: number
+  recent_payments: Array<{ id: number; customer: string | null; date: string; amount: number; method: string | null; currency: UpcomingRecurringInvoice['currency'] }>
   recent_estimates: Array<{
     id: number
     estimate_number: string
