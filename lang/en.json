@@ -229,7 +229,8 @@
       "customers": "Customer activity",
       "registered": "Registered customers",
       "invoiced": "Customers invoiced",
-      "first_invoiced": "First invoice",
+      "first_invoiced": "Newly invoiced clients",
+      "recent_payments": "Recent payments",
       "customer_period": "Billing activity {period}",
       "upcoming": "Upcoming recurring invoices · 7 days",
       "view_recurring": "View recurring invoices"

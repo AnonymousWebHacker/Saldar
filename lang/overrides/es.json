@@ -318,7 +318,8 @@
       "customers": "Actividad de clientes",
       "registered": "Clientes registrados",
       "invoiced": "Clientes facturados",
-      "first_invoiced": "Primera factura",
+      "first_invoiced": "Clientes facturados por primera vez",
+      "recent_payments": "Pagos recientes",
       "customer_period": "Actividad de facturación {period}",
       "upcoming": "Próximas facturas recurrentes · 7 días",
       "view_recurring": "Ver facturas recurrentes"

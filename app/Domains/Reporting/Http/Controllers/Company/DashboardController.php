@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Purchases\Models\Bill;
+use App\Domains\Receivables\Models\Payment;
 use App\Domains\Reporting\Http\Requests\DashboardRequest;
 use App\Domains\Reporting\Queries\CashflowQuery;
 use App\Domains\Reporting\Queries\PurchasesQuery;
@@ -137,7 +138,20 @@ class DashboardController extends Controller
             ->latest()
             ->get();
 
-        // Both lists are gated on the viewer's own document rights and come
+        $recentPayments = BouncerFacade::can('view-payment', Payment::class)
+            ? Payment::query()->whereCompany()
+                ->with(['customer:id,name', 'currency'])
+                ->orderByDesc('payment_date')->orderByDesc('id')->limit(5)->get()
+                ->map(fn (Payment $payment) => [
+                    'id' => $payment->id,
+                    'customer' => $payment->customer?->name,
+                    'date' => $payment->formattedPaymentDate,
+                    'amount' => (int) $payment->amount,
+                    'currency' => $payment->currency,
+                ])
+            : [];
+
+        // The recent document lists are gated on the viewer's own document rights and come
         // back empty — never absent — when those are missing. The counters and
         // the money figures are not gated at all: holding the dashboard
         // ability is enough to see company revenue.
@@ -153,6 +167,7 @@ class DashboardController extends Controller
             'total_estimate_count' => $estimateCount,
 
             'recent_due_invoices' => $canViewInvoices ? $recentDueInvoices : [],
+            'recent_payments' => $recentPayments,
             'recent_estimates' => BouncerFacade::can('view-estimate', Estimate::class) ? $recentEstimates : [],
 
             'chart_data' => $chartData,

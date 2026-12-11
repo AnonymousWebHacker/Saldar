@@ -7,7 +7,7 @@ import { useDashboardStore } from '../store'
 const { t } = useI18n()
 const companyStore = useCompanyStore()
 const dashboard = useDashboardStore()
-const selected = ref<'bars' | 'donut'>('bars')
+const selected = ref<'bars' | 'donut'>('donut')
 
 const title = computed(() => t(companyStore.selectedCompany?.catalog_type === 'services'
   ? 'dashboard.activity.billed_services'

@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { useDashboardStore } from '../store'
 import { useUserStore } from '../../../../stores/user.store'
 import InvoiceDropdown from '@/scripts/features/company/invoices/components/InvoiceDropdown.vue'
-import EstimateDropdown from '@/scripts/features/company/estimates/components/EstimateDropdown.vue'
 
 import type { ColumnDef } from '@/scripts/components/table/DataTable.vue'
 
@@ -17,11 +16,8 @@ const ABILITIES = {
   DELETE_INVOICE: 'delete-invoice',
   SEND_INVOICE: 'send-invoice',
   CREATE_PAYMENT: 'create-payment',
-  VIEW_ESTIMATE: 'view-estimate',
+  VIEW_PAYMENT: 'view-payment',
   CREATE_ESTIMATE: 'create-estimate',
-  EDIT_ESTIMATE: 'edit-estimate',
-  DELETE_ESTIMATE: 'delete-estimate',
-  SEND_ESTIMATE: 'send-estimate',
 } as const
 
 const dashboardStore = useDashboardStore()
@@ -29,7 +25,6 @@ const { t } = useI18n()
 const userStore = useUserStore()
 
 const invoiceTableComponent = ref<InstanceType<typeof Object> | null>(null)
-const estimateTableComponent = ref<InstanceType<typeof Object> | null>(null)
 
 const dueInvoiceColumns = computed<TableColumn[]>(() => [
   {
@@ -57,38 +52,18 @@ const dueInvoiceColumns = computed<TableColumn[]>(() => [
   },
 ])
 
-const recentEstimateColumns = computed<TableColumn[]>(() => [
-  {
-    key: 'user',
-    label: t('dashboard.recent_estimate_card.customer'),
-    mobile: 'title',
-  },
-  {
-    key: 'formattedEstimateDate',
-    label: t('dashboard.recent_estimate_card.date'),
-    mobile: 'subtitle',
-  },
-  {
-    key: 'total',
-    label: t('dashboard.recent_estimate_card.amount_due'),
-    align: 'end',
-    mobile: 'trailing',
-  },
-  {
-    key: 'actions',
-    tdClass: 'text-end text-sm font-medium w-12',
-    thClass: 'text-end',
-    sortable: false,
-    mobile: 'actions',
-  },
+const recentPaymentColumns = computed<TableColumn[]>(() => [
+  { key: 'customer', label: t('dashboard.recent_invoices_card.customer'), mobile: 'title' },
+  { key: 'date', label: t('payments.date'), mobile: 'subtitle' },
+  { key: 'amount', label: t('payments.amount'), align: 'end', mobile: 'trailing' },
 ])
 
 function invoiceLink(row: { id?: number | string }): string {
   return `/admin/invoices/${row.id}/view`
 }
 
-function estimateLink(row: { id?: number | string }): string {
-  return `/admin/estimates/${row.id}/view`
+function paymentLink(row: { id?: number | string }): string {
+  return `/admin/payments/${row.id}/view`
 }
 
 function hasAtleastOneInvoiceAbility(): boolean {
@@ -100,15 +75,6 @@ function hasAtleastOneInvoiceAbility(): boolean {
   ])
 }
 
-function hasAtleastOneEstimateAbility(): boolean {
-  return userStore.hasAbilities([
-    ABILITIES.CREATE_ESTIMATE,
-    ABILITIES.EDIT_ESTIMATE,
-    ABILITIES.VIEW_ESTIMATE,
-    ABILITIES.SEND_ESTIMATE,
-  ])
-}
-
 // Invoice ability props
 const canViewInvoice = computed(() => userStore.hasAbilities(ABILITIES.VIEW_INVOICE))
 const canCreateInvoice = computed(() => userStore.hasAbilities(ABILITIES.CREATE_INVOICE))
@@ -117,13 +83,7 @@ const canDeleteInvoice = computed(() => userStore.hasAbilities(ABILITIES.DELETE_
 const canSendInvoice = computed(() => userStore.hasAbilities(ABILITIES.SEND_INVOICE))
 const canCreatePayment = computed(() => userStore.hasAbilities(ABILITIES.CREATE_PAYMENT))
 
-// Estimate ability props
-const canViewEstimate = computed(() => userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE))
 const canCreateEstimate = computed(() => userStore.hasAbilities(ABILITIES.CREATE_ESTIMATE))
-const canEditEstimate = computed(() => userStore.hasAbilities(ABILITIES.EDIT_ESTIMATE))
-const canDeleteEstimate = computed(() => userStore.hasAbilities(ABILITIES.DELETE_ESTIMATE))
-const canSendEstimate = computed(() => userStore.hasAbilities(ABILITIES.SEND_ESTIMATE))
-const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILITIES.CREATE_INVOICE))
 </script>
 
 <template>
@@ -209,81 +169,35 @@ const canCreateInvoiceFromEstimate = computed(() => userStore.hasAbilities(ABILI
         </BaseTable>
       </div>
 
-      <!-- Recent Estimates -->
-      <div
-        v-if="userStore.hasAbilities(ABILITIES.VIEW_ESTIMATE)"
-        class="recent-estimates"
-      >
+      <div v-if="userStore.hasAbilities(ABILITIES.VIEW_PAYMENT)">
         <div class="flex items-center justify-between mb-3">
           <h2 class="flex items-center gap-2.5 font-semibold text-section text-heading">
             <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-50 text-primary-600" aria-hidden="true">
-              <BaseIcon name="DocumentIcon" class="w-4.5 h-4.5" />
+              <BaseIcon name="BanknotesIcon" class="w-4.5 h-4.5" />
             </span>
-            {{ $t('dashboard.recent_estimate_card.title') }}
+            {{ $t('dashboard.activity.recent_payments') }}
           </h2>
 
           <router-link
-            to="/admin/estimates"
+            to="/admin/payments"
             class="text-sm font-medium rounded-md text-primary-600 hover:text-primary-700 focus-visible:outline-2"
           >
-            {{ $t('dashboard.recent_estimate_card.view_all') }}
+            {{ $t('dashboard.recent_invoices_card.view_all') }}
           </router-link>
         </div>
 
         <BaseTable
-          :data="dashboardStore.recentEstimates"
-          :columns="recentEstimateColumns"
+          :data="dashboardStore.recentPayments"
+          :columns="recentPaymentColumns"
           :loading="!dashboardStore.isDashboardDataLoaded"
-          :row-to="estimateLink"
+          :row-to="paymentLink"
         >
-          <template #cell-user="{ row }">
-            <router-link
-              :to="{ path: `estimates/${row.data.id}/view` }"
-              class="font-medium text-heading hover:text-primary-600"
-            >
-              {{ row.data.customer?.name ?? "-" }}
-            </router-link>
+          <template #cell-amount="{ row }">
+            <BaseFormatMoney :amount="row.data.amount" :currency="row.data.currency" />
           </template>
 
-          <template #cell-total="{ row }">
-            <BaseFormatMoney
-              :amount="row.data.total"
-              :currency="row.data.customer?.currency"
-            />
-          </template>
-
-          <template
-            v-if="hasAtleastOneEstimateAbility()"
-            #cell-actions="{ row }"
-          >
-            <EstimateDropdown
-              :row="row.data"
-              :table="estimateTableComponent"
-              :can-edit="canEditEstimate"
-              :can-view="canViewEstimate"
-              :can-create="canCreateEstimate"
-              :can-delete="canDeleteEstimate"
-              :can-send="canSendEstimate"
-              :can-create-invoice="canCreateInvoiceFromEstimate"
-            />
-          </template>
           <template #empty>
-            <BaseEmptyPlaceholder
-              compact
-              art="estimate"
-              :ghost="3"
-              :title="$t('dashboard.recent_estimate_card.empty_title')"
-              :description="$t('dashboard.recent_estimate_card.empty_description')"
-            >
-              <template v-if="userStore.hasAbilities(ABILITIES.CREATE_ESTIMATE)" #actions>
-                <BaseButton size="sm" variant="primary-outline" @click="$router.push('/admin/estimates/create')">
-                  <template #left="slotProps">
-                    <BaseIcon name="PlusIcon" :class="slotProps.class" />
-                  </template>
-                  {{ $t('estimates.new_estimate') }}
-                </BaseButton>
-              </template>
-            </BaseEmptyPlaceholder>
+            <BaseEmptyPlaceholder compact :title="$t('payments.no_payments')" />
           </template>
         </BaseTable>
       </div>

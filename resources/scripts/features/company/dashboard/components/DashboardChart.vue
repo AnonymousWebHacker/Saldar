@@ -1,6 +1,6 @@
 <template>
   <section
-    class="border glass rounded-xl"
+    class="@container border glass rounded-xl"
     aria-labelledby="dashboard-cashflow"
   >
     <template v-if="dashboardStore.isDashboardDataLoaded">
@@ -39,7 +39,7 @@
         </div>
 
         <!-- Period totals, doubling as the chart's legend: each chip wears its series colour -->
-        <ul role="list" class="grid grid-cols-1 min-[360px]:grid-cols-2 m-0 p-0 list-none mt-5 gap-x-6 gap-y-5 lg:grid-cols-4">
+        <ul role="list" class="grid grid-cols-1 min-[360px]:grid-cols-2 m-0 p-0 list-none mt-5 gap-x-6 gap-y-5 @min-[52rem]:grid-cols-4">
           <li v-for="kpi in kpis" :key="kpi.key" class="flex items-center min-w-0 gap-3">
             <span
               :class="kpi.chip"
@@ -49,7 +49,7 @@
               <BaseIcon :name="kpi.icon" class="w-5 h-5" />
             </span>
             <div class="min-w-0">
-              <p class="text-sm truncate text-muted">{{ kpi.label }}</p>
+              <p class="text-sm text-muted">{{ kpi.label }}</p>
               <p class="text-base font-semibold md:text-lg text-heading">
                 <BaseFormatMoney
                   :amount="kpi.amount"

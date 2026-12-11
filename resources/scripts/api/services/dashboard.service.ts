@@ -73,6 +73,7 @@ export interface DashboardResponse {
       name: string
     }
   }>
+  recent_payments: Array<{ id: number; customer: string | null; date: string; amount: number; currency: UpcomingRecurringInvoice['currency'] }>
   recent_estimates: Array<{
     id: number
     estimate_number: string
