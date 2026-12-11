@@ -9,6 +9,7 @@ import { formatPeriodRange, periodParams, reportPresets, yearPresets } from '@/s
 import ReceivablesHero from '../components/ReceivablesHero.vue'
 import PayablesCard from '../components/PayablesCard.vue'
 import DashboardChart from '../components/DashboardChart.vue'
+import BilledItemsCard from '../components/BilledItemsCard.vue'
 import DashboardTable from '../components/DashboardTable.vue'
 import SendInvoiceModal from '@/scripts/features/company/invoices/components/SendInvoiceModal.vue'
 import CreditNoteModal from '@/scripts/features/company/invoices/components/CreditNoteModal.vue'
@@ -47,7 +48,7 @@ const counts = computed<Count[]>(() => {
   const stats = dashboardStore.stats
   const list: Count[] = []
 
-  if (userStore.hasAbilities(ABILITIES.VIEW_CUSTOMER)) {
+  if (userStore.hasAbilities(ABILITIES.VIEW_CUSTOMER) && !dashboardStore.customerActivity) {
     list.push({ key: 'customers', to: '/admin/customers', value: stats.totalCustomerCount, label: t('dashboard.counts.customers', stats.totalCustomerCount) })
   }
   if (userStore.hasAbilities(ABILITIES.VIEW_INVOICE)) {
@@ -127,9 +128,64 @@ onMounted(() => {
           </router-link>
         </div>
 
-        <DashboardChart />
+        <div
+          class="grid gap-5 md:gap-6"
+          :class="userStore.hasAbilities(ABILITIES.VIEW_INVOICE) ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''"
+        >
+          <DashboardChart class="min-w-0" />
+          <BilledItemsCard v-if="userStore.hasAbilities(ABILITIES.VIEW_INVOICE)" />
+        </div>
+
+        <section
+          v-if="dashboardStore.customerActivity && userStore.hasAbilities(ABILITIES.VIEW_CUSTOMER) && userStore.hasAbilities(ABILITIES.VIEW_INVOICE)"
+          class="space-y-4 rounded-2xl border border-line-light bg-surface p-5 shadow-card"
+          aria-labelledby="dashboard-customer-activity"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="dashboard-customer-activity" class="text-base font-semibold text-heading">{{ $t('dashboard.activity.customers') }}</h2>
+            <router-link to="/admin/customers" class="text-sm font-medium text-primary-600 hover:underline">{{ $t('navigation.customers') }}</router-link>
+          </div>
+          <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <dt class="text-sm text-muted">{{ $t('dashboard.activity.registered') }}</dt>
+              <dd class="text-2xl font-semibold tabular-nums text-heading">{{ dashboardStore.stats.totalCustomerCount }}</dd>
+            </div>
+            <div>
+              <dt class="text-sm text-muted">{{ $t('dashboard.activity.invoiced') }}</dt>
+              <dd class="text-2xl font-semibold tabular-nums text-heading">{{ dashboardStore.customerActivity.invoiced }}</dd>
+            </div>
+            <div>
+              <dt class="text-sm text-muted">{{ $t('dashboard.activity.first_invoiced') }}</dt>
+              <dd class="text-2xl font-semibold tabular-nums text-heading">{{ dashboardStore.customerActivity.first_invoiced }}</dd>
+            </div>
+          </dl>
+          <p v-if="periodSummary" class="text-xs text-muted">{{ $t('dashboard.activity.customer_period', { period: periodSummary }) }}</p>
+        </section>
         <PayablesCard v-if="userStore.hasAbilities('view-bill')" />
         <DashboardTable />
+
+        <section
+          v-if="dashboardStore.upcomingRecurring?.length && userStore.hasAbilities('view-recurring-invoice')"
+          class="space-y-3 rounded-2xl border border-line-light bg-surface p-5 shadow-card"
+          aria-labelledby="dashboard-upcoming-recurring"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="dashboard-upcoming-recurring" class="text-base font-semibold text-heading">{{ $t('dashboard.activity.upcoming') }}</h2>
+            <router-link to="/admin/invoices?view=recurring" class="text-sm font-medium text-primary-600 hover:underline">{{ $t('dashboard.activity.view_recurring') }}</router-link>
+          </div>
+          <ul class="divide-y divide-line-light">
+            <li v-for="invoice in dashboardStore.upcomingRecurring" :key="invoice.id">
+              <router-link
+                :to="{ name: 'recurring-invoices.view', params: { id: invoice.id } }"
+                class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm hover:underline"
+              >
+                <span class="min-w-0 break-words font-medium text-heading">{{ invoice.customer || invoice.date }}</span>
+                <span v-if="invoice.customer" class="text-muted">{{ invoice.date }}</span>
+                <BaseFormatMoney :amount="invoice.amount" :currency="invoice.currency" class="font-semibold text-heading" />
+              </router-link>
+            </li>
+          </ul>
+        </section>
       </template>
     </div>
   </BasePage>

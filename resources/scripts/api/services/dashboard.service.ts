@@ -33,7 +33,24 @@ export interface ReceivablesSummary {
   due_later: number
 }
 
+export interface DashboardBilledItem {
+  name: string
+  amount: number
+}
+
+export interface UpcomingRecurringInvoice {
+  id: number
+  customer: string | null
+  date: string
+  amount: number
+  currency: import('@/scripts/utils/format-money').CurrencyConfig | null
+}
+
 export interface DashboardResponse {
+  customer_activity?: { invoiced: number; first_invoiced: number } | null
+  billed_items?: DashboardBilledItem[]
+  other_billed_items?: number | null
+  upcoming_recurring?: UpcomingRecurringInvoice[] | null
   total_amount_due: number
   receivables?: ReceivablesSummary
   payables?: PurchasePayables | null

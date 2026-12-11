@@ -12,6 +12,8 @@ use App\Domains\Reporting\Queries\PurchasesQuery;
 use App\Domains\Reporting\Queries\ReceivablesAgingQuery;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
+use App\Domains\Sales\Models\InvoiceItem;
+use App\Domains\Sales\Models\RecurringInvoice;
 use App\Platform\Http\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -49,6 +51,55 @@ class DashboardController extends Controller
         ];
 
         $customerCount = Customer::query()->whereCompany()->count();
+
+        $canViewInvoices = BouncerFacade::can('view-invoice', Invoice::class);
+        $canViewCustomers = BouncerFacade::can('view-customer', Customer::class);
+        $range = [$period->from(), $period->to()];
+        $issued = Invoice::query()
+            ->whereCompany()
+            ->where('type', Invoice::TYPE_INVOICE)
+            ->where('status', '!=', Invoice::STATUS_DRAFT)
+            ->whereNotNull('customer_id');
+        $customerActivity = $canViewInvoices && $canViewCustomers ? [
+            'invoiced' => $issued->clone()->whereBetween('invoice_date', $range)->distinct()->count('customer_id'),
+            'first_invoiced' => $issued->clone()
+                ->select('customer_id')
+                ->groupBy('customer_id')
+                ->havingRaw('min(invoice_date) between ? and ?', $range)
+                ->toBase()
+                ->getCountForPagination(),
+        ] : null;
+
+        $billedItems = $canViewInvoices ? InvoiceItem::query()
+            ->whereCompany((int) $companyId)
+            ->whereHas('invoice', fn ($invoice) => $invoice
+                ->whereBetween('invoice_date', $range)
+                ->where('status', '!=', Invoice::STATUS_DRAFT))
+            ->itemAttributes()
+            ->orderByDesc('total_amount')
+            ->orderBy('invoice_items.name')
+            ->get() : collect();
+        $billedBreakdown = $billedItems->take(5)
+            ->map(fn (InvoiceItem $item) => ['name' => $item->name, 'amount' => (int) $item->total_amount])
+            ->values();
+        $otherItems = $billedItems->slice(5);
+
+        $upcomingRecurring = BouncerFacade::can('view-recurring-invoice', RecurringInvoice::class)
+            ? RecurringInvoice::query()->where('company_id', $companyId)
+                ->where('status', RecurringInvoice::ACTIVE)
+                ->whereBetween('next_invoice_at', [now()->startOfDay(), now()->addDays(6)->endOfDay()])
+                ->with(['customer:id,name', 'currency'])
+                ->orderBy('next_invoice_at')
+                ->limit(5)
+                ->get()
+                ->map(fn (RecurringInvoice $invoice) => [
+                    'id' => $invoice->id,
+                    'customer' => $invoice->customer?->name,
+                    'date' => $invoice->formattedNextInvoiceAt,
+                    'amount' => (int) $invoice->total,
+                    'currency' => $invoice->currency,
+                ])
+            : null;
 
         // "How many invoices did we issue" counts issued documents, so the
         // reversals are left out. The money figures above deliberately keep
@@ -94,10 +145,14 @@ class DashboardController extends Controller
             'total_amount_due' => $amountDue,
             'receivables' => $receivables->summary($companyId, Carbon::now()),
             'total_customer_count' => $customerCount,
+            'customer_activity' => $customerActivity,
+            'billed_items' => $billedBreakdown,
+            'other_billed_items' => $otherItems->isEmpty() ? null : (int) $otherItems->sum('total_amount'),
+            'upcoming_recurring' => $upcomingRecurring,
             'total_invoice_count' => $invoiceCount,
             'total_estimate_count' => $estimateCount,
 
-            'recent_due_invoices' => BouncerFacade::can('view-invoice', Invoice::class) ? $recentDueInvoices : [],
+            'recent_due_invoices' => $canViewInvoices ? $recentDueInvoices : [],
             'recent_estimates' => BouncerFacade::can('view-estimate', Estimate::class) ? $recentEstimates : [],
 
             'chart_data' => $chartData,

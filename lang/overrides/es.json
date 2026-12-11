@@ -308,6 +308,21 @@
     "available_credits": "Créditos disponibles"
   },
   "dashboard": {
+    "activity": {
+      "billed_services": "Facturado por servicio",
+      "billed_items": "Facturado por producto",
+      "other": "Otros",
+      "donut": "Circular",
+      "no_billing": "No hay artículos facturados en este período.",
+      "billed_total": "Total facturado",
+      "customers": "Actividad de clientes",
+      "registered": "Clientes registrados",
+      "invoiced": "Clientes facturados",
+      "first_invoiced": "Primera factura",
+      "customer_period": "Actividad de facturación {period}",
+      "upcoming": "Próximas facturas recurrentes · 7 días",
+      "view_recurring": "Ver facturas recurrentes"
+    },
     "cashflow": { "hour": "Hora", "no_hour": "Sin hora de registro" },
     "receivables": {
       "title": "Por cobrar"

@@ -120,3 +120,40 @@ test('the dashboard renders while a partially credited invoice is among the rece
     expect(collect($response->json('recent_due_invoices'))->pluck('id'))
         ->toContain($invoice->id);
 });
+
+test('activity counts unique invoiced customers and billed items exclude drafts', function () {
+    $today = now()->toDateString();
+    $first = Invoice::factory()->hasItems(1, [
+        'name' => 'Pilates',
+        'base_total' => 1200,
+    ])->create(['status' => Invoice::STATUS_SENT, 'invoice_date' => $today]);
+
+    Invoice::factory()->hasItems(1, [
+        'name' => 'Pilates',
+        'base_total' => 800,
+    ])->create([
+        'customer_id' => $first->customer_id,
+        'status' => Invoice::STATUS_SENT,
+        'invoice_date' => $today,
+    ]);
+    Invoice::factory()->hasItems(1, [
+        'name' => 'Pilates',
+        'base_total' => 5000,
+    ])->create(['status' => Invoice::STATUS_DRAFT, 'invoice_date' => $today]);
+
+    $url = "api/v1/dashboard?from_date={$today}&to_date={$today}";
+    getJson($url)->assertOk()
+        ->assertJsonPath('customer_activity.invoiced', 1)
+        ->assertJsonPath('customer_activity.first_invoiced', 1)
+        ->assertJsonPath('billed_items.0', ['name' => 'Pilates', 'amount' => 2000]);
+
+    Invoice::factory()->create([
+        'customer_id' => $first->customer_id,
+        'status' => Invoice::STATUS_SENT,
+        'invoice_date' => now()->subDay()->toDateString(),
+    ]);
+
+    getJson($url)->assertOk()
+        ->assertJsonPath('customer_activity.invoiced', 1)
+        ->assertJsonPath('customer_activity.first_invoiced', 0);
+});

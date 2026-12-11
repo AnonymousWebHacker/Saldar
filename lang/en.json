@@ -219,6 +219,21 @@
     "about_page": "About {page}"
   },
   "dashboard": {
+    "activity": {
+      "billed_services": "Billed by service",
+      "billed_items": "Billed by product",
+      "other": "Other",
+      "donut": "Doughnut",
+      "no_billing": "No billed items in this period.",
+      "billed_total": "Total billed",
+      "customers": "Customer activity",
+      "registered": "Registered customers",
+      "invoiced": "Customers invoiced",
+      "first_invoiced": "First invoice",
+      "customer_period": "Billing activity {period}",
+      "upcoming": "Upcoming recurring invoices · 7 days",
+      "view_recurring": "View recurring invoices"
+    },
     "load_failed": "The dashboard could not be loaded.",
     "select_year": "Select year",
     "cards": {

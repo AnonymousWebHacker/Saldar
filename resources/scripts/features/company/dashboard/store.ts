@@ -85,6 +85,11 @@ export const useDashboardStore = defineStore('dashboard', () => {
     due_later: 0,
   })
 
+  const customerActivity = ref<DashboardResponse['customer_activity']>(null)
+  const billedItems = ref<NonNullable<DashboardResponse['billed_items']>>([])
+  const otherBilledItems = ref<number | null>(null)
+  const upcomingRecurring = ref<DashboardResponse['upcoming_recurring']>(null)
+
   const payables = ref<PurchasePayables | null>(null)
 
   const totalSales = ref<number>(0)
@@ -128,6 +133,10 @@ export const useDashboardStore = defineStore('dashboard', () => {
         receivables.value = response.receivables
       }
 
+      customerActivity.value = response.customer_activity ?? null
+      billedItems.value = response.billed_items ?? []
+      otherBilledItems.value = response.other_billed_items ?? null
+      upcomingRecurring.value = response.upcoming_recurring ?? null
       payables.value = response.payables ?? null
 
       // Chart Data
@@ -167,6 +176,10 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   return {
     stats,
+    customerActivity,
+    billedItems,
+    otherBilledItems,
+    upcomingRecurring,
     receivables,
     payables,
     chartData,
