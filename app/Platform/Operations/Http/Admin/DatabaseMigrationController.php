@@ -3,6 +3,7 @@
 namespace App\Platform\Operations\Http\Admin;
 
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\ConfigurationUrlParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
@@ -13,9 +14,20 @@ class DatabaseMigrationController
 {
     public function status(): JsonResponse
     {
+        $ready = $this->configured();
+        $config = config('database.connections.migration_pgsql');
+        $preset = $ready && filled($config['url'])
+            ? (new ConfigurationUrlParser)->parseConfiguration($config)
+            : null;
+
         return response()->json([
-            'ready' => $this->configured(),
-            'preset' => filled(config('database.connections.migration_pgsql.url')),
+            'ready' => $ready,
+            'preset' => $preset === null ? null : [
+                'host' => $preset['host'] ?? null,
+                'port' => $preset['port'] ?? 5432,
+                'database' => $preset['database'] ?? null,
+                'username' => $preset['username'] ?? null,
+            ],
         ]);
     }
 

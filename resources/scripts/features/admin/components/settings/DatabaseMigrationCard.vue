@@ -8,7 +8,15 @@ type Result = 'connected' | 'validated' | 'copied' | 'connection_error' | 'copy_
 
 const endpoint = '/api/v1/super-admin/database-migration'
 const ready = ref(false)
-const preset = ref(false)
+type Destination = {
+  host: string | null
+  port: number | string
+  database: string | null
+  username: string | null
+}
+
+const preset = ref<Destination | null>(null)
+const destinationKeys = ['host', 'port', 'database', 'username'] as const
 const usePreset = ref(false)
 const fields = reactive({ host: '', port: '5432', database: '', username: '', password: '' })
 
@@ -26,9 +34,10 @@ const detail = ref('')
 
 onMounted(async () => {
   try {
-    const { data } = await client.get<{ ready: boolean; preset: boolean }>(endpoint)
+    const { data } = await client.get<{ ready: boolean; preset: Destination | null }>(endpoint)
     ready.value = data.ready
     preset.value = data.preset
+    usePreset.value = data.preset !== null
   } catch {
     result.value = 'request_error'
   } finally {
@@ -78,7 +87,13 @@ async function run(step: Step) {
         <input v-model="usePreset" type="checkbox" :disabled="busy" />
         {{ $t('database_migration.use_preset') }}
       </label>
-      <fieldset v-if="!usePreset" :disabled="busy" class="grid gap-4 sm:grid-cols-2">
+      <dl v-if="usePreset && preset" class="grid gap-4 rounded-lg border border-line-default p-4 text-sm sm:grid-cols-2">
+        <div v-for="key in destinationKeys" :key="key" class="min-w-0">
+          <dt class="text-muted">{{ $t(`database_migration.${key}`) }}</dt>
+          <dd class="break-words text-heading">{{ preset[key] ?? '—' }}</dd>
+        </div>
+      </dl>
+      <fieldset v-else :disabled="busy" class="grid gap-4 sm:grid-cols-2">
         <BaseInputGroup :label="$t('database_migration.host')" required>
           <BaseInput v-model="fields.host" autocomplete="off" />
         </BaseInputGroup>
