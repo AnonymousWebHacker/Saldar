@@ -61,19 +61,14 @@ async function submitForm() {
 
   isSaving.value = true
 
-  const data = {
-    settings: {
-      ...expiryDateSettings,
-    },
-  }
-
-  // Don't pass expiry_date_days if setting is not enabled
-  if (!expiryDateAutoField.value) {
-    delete data.settings.estimate_expiry_date_days
+  const { estimate_expiry_date_days, ...expirySettings } = expiryDateSettings
+  const settings = {
+    ...expirySettings,
+    ...(expiryDateAutoField.value ? { estimate_expiry_date_days } : {}),
   }
 
   await companyStore.updateCompanySettings({
-    data,
+    data: { settings },
     message: 'settings.customization.estimates.estimate_settings_updated',
   })
 

@@ -187,16 +187,16 @@ import { taxTypeService } from '../../../api/services/tax-type.service'
 import { ABILITIES } from '../../../config/abilities'
 import type { Currency } from '../../../types/domain/currency'
 import type { TaxType } from '../../../types/domain/tax'
-import type { DocumentFormData } from './use-document-calculations'
+import type { DocumentFormSlots, DocumentFormData, DocumentItem } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown> & {
+  store: DocumentFormSlots & {
     addItem: () => void
     removeItem: (index: number) => void
-    updateItem: (data: Record<string, unknown>) => void
-    $patch: (fn: (state: Record<string, unknown>) => void) => void
+    updateItem: (data: DocumentItem & { index: number }) => void
+    $patch: (fn: (state: DocumentFormSlots) => void) => void
   }
-  storeProp: string
+  storeProp: keyof DocumentFormSlots
   currency: Currency | Record<string, unknown> | string | null
   isLoading?: boolean
   itemValidationScope?: string

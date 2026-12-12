@@ -16,13 +16,14 @@ reassertHostStylesAfterShellModules()
 focusInvalidAfterSubmit()
 
 // Expose Vue runtime for module scripts that import from the shim.
-;(window as Record<string, unknown>).__invoiceshelf_vue = Vue
+window.__invoiceshelf_vue = Vue
 
 declare global {
   interface Window {
     InvoiceShelf: InvoiceShelf
     loadLanguage?: (locale: string) => Promise<void>
-    customer_logo?: string
+    customer_logo?: string | null
+    __invoiceshelf_vue: typeof Vue
     customer_page_title?: string
     service_name?: string | null
     service_logo_light?: string | null

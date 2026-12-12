@@ -196,8 +196,7 @@
       class="float-end pt-2 pb-4"
     >
       <TaxSelectPopup
-        :store-prop="storeProp"
-        :store="store"
+        :taxes="formData.taxes"
         :type="taxPopupType"
         :tax-types="availableTaxTypes"
         :company-currency="companyCurrency"
@@ -247,15 +246,14 @@ import { generateClientId } from '../../../utils'
 import { ABILITIES } from '../../../config/abilities'
 import type { Currency } from '../../../types/domain/currency'
 import type { TaxType } from '../../../types/domain/tax'
-import type { DocumentFormData, DocumentTax, DocumentStore, DocumentItem } from './use-document-calculations'
+import type { DocumentFormSlots, DocumentFormData, DocumentTax, DocumentStore, DocumentItem } from './use-document-calculations'
 import { calcTaxAmount } from './use-document-calculations'
 
 interface Props {
   store: DocumentStore & {
-    $patch: (fn: (state: Record<string, unknown>) => void) => void
-    [key: string]: unknown
+    $patch: (fn: (state: DocumentFormSlots) => void) => void
   }
-  storeProp: string
+  storeProp: keyof DocumentFormSlots
   taxPopupType?: string
   currency?: Currency | Record<string, unknown> | string
   isLoading?: boolean
@@ -307,7 +305,7 @@ const defaultCurrencySymbol = computed<string>(() => {
 const companyCurrency = computed(() => companyStore.selectedCompanyCurrency)
 
 const showBaseCurrencyEquivalent = computed<boolean>(() => {
-  return !!(formData.value.exchange_rate && (props.store as Record<string, unknown>).showExchangeRate)
+  return !!(formData.value.exchange_rate && props.store.showExchangeRate)
 })
 
 const baseCurrencyGrandTotal = computed<number>(() => {
@@ -343,7 +341,7 @@ const totalDiscount = computed<number>({
 const taxes = computed<DocumentTax[]>({
   get: () => formData.value.taxes,
   set: (value: DocumentTax[]) => {
-    props.store.$patch((state: Record<string, unknown>) => {
+    props.store.$patch((state: DocumentFormSlots) => {
       ;(state[props.storeProp] as DocumentFormData).taxes = value
     })
   },
@@ -472,7 +470,7 @@ function onSelectTax(selectedTax: TaxType): void {
     compound_tax: selectedTax.compound_tax ?? false,
   }
 
-  props.store.$patch((state: Record<string, unknown>) => {
+  props.store.$patch((state: DocumentFormSlots) => {
     ;(state[props.storeProp] as DocumentFormData).taxes.push({ ...data })
   })
 
@@ -501,7 +499,7 @@ function updateTax(data: DocumentTax): void {
 
 function removeTax(id: number | string): void {
   const index = formData.value.taxes.findIndex((tax: DocumentTax) => tax.id === id)
-  props.store.$patch((state: Record<string, unknown>) => {
+  props.store.$patch((state: DocumentFormSlots) => {
     ;(state[props.storeProp] as DocumentFormData).taxes.splice(index, 1)
   })
 

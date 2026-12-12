@@ -15,6 +15,7 @@ export interface Address {
   zip: string | null
   phone: string | null
   fax: string | null
+  website?: string | null
   type: AddressType
   user_id: number | null
   company_id: number | null

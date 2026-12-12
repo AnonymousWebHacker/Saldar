@@ -14,9 +14,7 @@ interface FormatUtils {
   formatMoney: (amount: number, currency: CurrencyInfo) => string
 }
 
-interface CurrencyInfo {
-  [key: string]: unknown
-}
+type CurrencyInfo = NonNullable<ReturnType<typeof useCompanyStore>['selectedCompanyCurrency']>
 
 interface Props {
   labels?: string[]
@@ -41,7 +39,7 @@ const props = withDefaults(defineProps<Props>(), {
 let myLineChart: Chart<'line', number[], string> | null = null
 const graph = ref<HTMLCanvasElement | null>(null)
 const companyStore = useCompanyStore()
-const defaultCurrency = computed<CurrencyInfo>(() => {
+const defaultCurrency = computed<CurrencyInfo | null>(() => {
   return companyStore.selectedCompanyCurrency
 })
 
@@ -178,7 +176,7 @@ onMounted(() => {
           enabled: true,
           callbacks: {
             label: function (tooltipContext) {
-              if (!utils) return ''
+              if (!utils || !defaultCurrency.value || tooltipContext.parsed.y === null) return ''
               return utils.formatMoney(
                 Math.round(tooltipContext.parsed.y * 100),
                 defaultCurrency.value

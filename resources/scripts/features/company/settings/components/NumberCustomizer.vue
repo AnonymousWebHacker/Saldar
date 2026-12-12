@@ -155,7 +155,7 @@ async function setInitialFields(): Promise<void> {
 
   isLoadingPlaceholders.value = true
 
-  const res = await globalStore.fetchPlaceholders(data as { key: string })
+  const res = await globalStore.fetchPlaceholders(data)
 
   res.placeholders.forEach((placeholder) => {
     const found = allFields.value.find((field) => field.name === placeholder.name)

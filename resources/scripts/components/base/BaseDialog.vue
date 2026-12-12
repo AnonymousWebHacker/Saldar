@@ -91,7 +91,7 @@ const dialogStore = useDialogStore()
 const focusReturn = useFocusReturn()
 
 function resolveDialog(resValue: boolean): void {
-  dialogStore.resolve(resValue)
+  dialogStore.resolve?.(resValue)
   dialogStore.closeDialog()
 }
 

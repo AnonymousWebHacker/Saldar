@@ -82,12 +82,12 @@ import { useI18n } from 'vue-i18n'
 import { useModalStore } from '../../../stores/modal.store'
 import type { TaxType } from '../../../types/domain/tax'
 import type { Currency } from '../../../types/domain/currency'
-import type { DocumentFormData, DocumentTax } from './use-document-calculations'
+import type { DocumentFormSlots, DocumentFormData, DocumentTax } from './use-document-calculations'
 import { calcTaxAmount } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown>
-  storeProp: string
+  store: DocumentFormSlots
+  storeProp: keyof DocumentFormSlots
   itemIndex: number
   index: number
   taxData: DocumentTax

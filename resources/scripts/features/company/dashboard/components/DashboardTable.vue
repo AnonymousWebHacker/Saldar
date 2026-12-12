@@ -27,7 +27,7 @@ const companyStore = useCompanyStore()
 const { t } = useI18n()
 const userStore = useUserStore()
 
-const invoiceTableComponent = ref<InstanceType<typeof Object> | null>(null)
+const invoiceTableComponent = ref<{ refresh: () => void } | null>(null)
 
 const dueInvoiceColumns = computed<TableColumn[]>(() => [
   {

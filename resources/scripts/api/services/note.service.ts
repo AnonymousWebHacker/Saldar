@@ -1,3 +1,4 @@
+import type { PaginatedResponse } from '@/scripts/types/api'
 import { client } from '../client'
 import { API } from '../endpoints'
 import type { Note } from '@/scripts/types/domain/note'
@@ -11,7 +12,7 @@ export interface CreateNotePayload {
 }
 
 export const noteService = {
-  async list(params?: ListParams): Promise<ApiResponse<Note[]>> {
+  async list(params?: ListParams): Promise<PaginatedResponse<Note>> {
     const { data } = await client.get(API.NOTES, { params })
     return data
   },

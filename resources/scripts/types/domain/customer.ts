@@ -11,6 +11,7 @@ export interface Country {
 }
 
 export interface Customer {
+  customer_business?: { billing_address?: unknown; shipping_address?: unknown }
   id: number
   name: string
   email: string | null

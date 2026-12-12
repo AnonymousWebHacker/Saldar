@@ -1,3 +1,4 @@
+import type { PaginatedResponse } from '@/scripts/types/api'
 import { client } from '../client'
 import { API } from '../endpoints'
 import type { ExchangeRateProvider, Currency } from '@/scripts/types/domain/currency'
@@ -73,7 +74,7 @@ export interface SupportedCurrenciesParams {
 
 export const exchangeRateService = {
   // Providers CRUD
-  async listProviders(params?: ListParams): Promise<ApiResponse<ExchangeRateProvider[]>> {
+  async listProviders(params?: ListParams): Promise<PaginatedResponse<ExchangeRateProvider>> {
     const { data } = await client.get(API.EXCHANGE_RATE_PROVIDERS, { params })
     return data
   },

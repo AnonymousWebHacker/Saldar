@@ -48,11 +48,11 @@ function setInitialData(): void {
 
 async function submitDelete(): Promise<void> {
   v$.value.$touch()
-  if (v$.value.$invalid) return
+  if (v$.value.$invalid || formData.id === null) return
 
   isDeleting.value = true
   try {
-    await companyStore.deleteCompany(formData)
+    await companyStore.deleteCompany({ id: formData.id })
 
     closeModal()
 

@@ -1,3 +1,4 @@
+import type { PaginatedResponse } from '@/scripts/types/api'
 import { client } from '../client'
 import { API } from '../endpoints'
 import type { Item, Unit } from '@/scripts/types/domain/item'
@@ -65,7 +66,7 @@ export const itemService = {
   },
 
   // Units
-  async listUnits(params?: ListParams & { view?: 'options' }): Promise<ApiResponse<Unit[]>> {
+  async listUnits(params?: ListParams & { view?: 'options' }): Promise<PaginatedResponse<Unit>> {
     const { data } = await client.get(API.UNITS, { params })
     return data
   },

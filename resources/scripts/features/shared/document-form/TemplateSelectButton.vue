@@ -26,13 +26,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useModalStore } from '@/scripts/stores/modal.store'
-import type { DocumentFormData } from './use-document-calculations'
+import type { DocumentFormSlots, DocumentFormData } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown> & {
+  store: DocumentFormSlots & {
     templates: Array<{ name: string; label?: string; path?: string }>
   }
-  storeProp: string
+  storeProp: keyof DocumentFormSlots
   isMarkAsDefault?: boolean
   disabled?: boolean
   loadPreviews?: () => Promise<unknown>

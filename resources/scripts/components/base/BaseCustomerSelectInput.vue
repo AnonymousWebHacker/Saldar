@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Customer } from "@/scripts/types/domain/customer"
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCustomerStore } from '../../features/company/customers/store'
@@ -49,13 +50,13 @@ async function searchCustomers(search: string) {
   const results = response.data ?? []
 
   // A customer just added here may sort past the first page of results
-  if (created.value && !results.some((c: Record<string, unknown>) => c.id === created.value?.id)) {
-    results.unshift(created.value as typeof results[0])
+  if (created.value && !results.some((c) => c.id === created.value?.id)) {
+    results.unshift(created.value)
   }
 
   if (results.length > 0 && customerStore.editCustomer) {
     const customerFound = results.find(
-      (c: Record<string, unknown>) => c.id === customerStore.editCustomer?.id
+      (c) => c.id === customerStore.editCustomer?.id
     )
     if (!customerFound) {
       const editCopy = { ...customerStore.editCustomer }
@@ -66,7 +67,7 @@ async function searchCustomers(search: string) {
   return results
 }
 
-const created = ref<Record<string, unknown> | null>(null)
+const created = ref<Customer | null>(null)
 
 // Remounting the select reloads its options, so the new customer shows by name
 const reloadKey = ref<number>(0)
@@ -78,12 +79,12 @@ function addCustomer(): void {
     title: t('customers.add_new_customer'),
     componentName: 'CustomerModal',
     refreshData: (customer: unknown) => {
-      const saved = customer as Record<string, unknown> | undefined
+      const saved = customer as Customer | undefined
 
       if (saved?.id) {
         created.value = saved
         reloadKey.value++
-        selectedCustomer.value = saved.id as number
+        selectedCustomer.value = saved.id
       }
     },
   })

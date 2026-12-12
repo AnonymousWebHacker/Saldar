@@ -2,7 +2,7 @@
   <div class="relative flex items-start" :class="$attrs.class" :style="$attrs.style as StyleValue">
     <div class="flex items-center h-5">
       <input
-        :id="id"
+        :id="id == null ? undefined : String(id)"
         v-model="checked"
         v-bind="controlAttrs"
         :aria-describedby="description ? `${id}-description` : undefined"
@@ -14,7 +14,7 @@
     <div class="ms-3 text-sm">
       <label
         v-if="label"
-        :for="id"
+        :for="id == null ? undefined : String(id)"
         :class="`font-medium ${
           disabled ? 'text-subtle cursor-not-allowed' : 'text-body'
         } cursor-pointer `"

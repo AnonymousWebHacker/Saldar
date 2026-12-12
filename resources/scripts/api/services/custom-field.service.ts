@@ -1,3 +1,4 @@
+import type { PaginatedResponse } from '@/scripts/types/api'
 import { client } from '../client'
 import { API } from '../endpoints'
 import type { CustomField } from '@/scripts/types/domain/custom-field'
@@ -43,7 +44,7 @@ export const customFieldService = {
     return data.custom_field_models ?? []
   },
 
-  async list(params?: CustomFieldListParams): Promise<ApiResponse<CustomField[]>> {
+  async list(params?: CustomFieldListParams): Promise<PaginatedResponse<CustomField>> {
     const { data } = await client.get(API.CUSTOM_FIELDS, { params })
     return data
   },

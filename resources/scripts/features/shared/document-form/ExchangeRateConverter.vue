@@ -53,15 +53,15 @@ import { exchangeRateService } from '../../../api/services/exchange-rate.service
 import { useCompanyStore } from '../../../stores/company.store'
 import { useGlobalStore } from '../../../stores/global.store'
 import type { Currency } from '../../../types/domain/currency'
-import type { DocumentFormData } from './use-document-calculations'
+import type { DocumentFormSlots, DocumentFormData } from './use-document-calculations'
 
 interface Props {
   v: Record<string, { $error: boolean; $errors: Array<{ $message: string }>; $touch: () => void }>
   isLoading?: boolean
-  store: Record<string, unknown> & {
+  store: DocumentFormSlots & {
     showExchangeRate: boolean
   }
-  storeProp: string
+  storeProp: keyof DocumentFormSlots
   isEdit?: boolean
   customerCurrency?: number | string | null
 }
@@ -161,7 +161,7 @@ function setCustomerCurrency(v: Record<string, unknown> | null): void {
   }
 }
 
-async function onChangeCurrency(v: number | undefined): Promise<void> {
+async function onChangeCurrency(v: number | null | undefined): Promise<void> {
   if (v !== companyCurrency.value?.id) {
     if (!props.isEdit && v) {
       await getCurrentExchangeRate(v)

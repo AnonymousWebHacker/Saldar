@@ -85,7 +85,7 @@
           v-for="(field, index) in customerCustomFields"
           :key="index"
           :content-loading="contentLoading"
-          :label="field.custom_field.label"
+          :label="field.custom_field?.label ?? ''"
         >
           <template v-if="field.type === 'Switch'">
             {{ field.default_answer === 1 ? $t('general.yes') : $t('general.no') }}

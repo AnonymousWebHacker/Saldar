@@ -14,7 +14,7 @@ const isSaving = ref<boolean>(false)
 const isDataSaving = ref<boolean>(false)
 const isFetchingInitialData = ref<boolean>(false)
 
-const settingsForm = reactive<Record<string, string>>({
+const settingsForm = reactive({
   ...companyStore.selectedCompanySettings,
 })
 
@@ -120,7 +120,17 @@ const rules = computed(() => ({
 
 const v$ = useVuelidate(
   rules,
-  computed(() => settingsForm)
+  computed(() => ({
+    currency: settingsForm.currency,
+    language: settingsForm.language,
+    carbon_date_format: settingsForm.carbon_date_format,
+    moment_date_format: settingsForm.moment_date_format,
+    carbon_time_format: settingsForm.carbon_time_format,
+    moment_time_format: settingsForm.moment_time_format,
+    time_zone: settingsForm.time_zone,
+    fiscal_year: settingsForm.fiscal_year,
+    invoice_use_time: settingsForm.invoice_use_time,
+  }))
 )
 
 setInitialData()
@@ -148,10 +158,7 @@ async function updatePreferencesData(): Promise<void> {
   delete data.settings.link_expiry_days
 
   if (companyStore.selectedCompanySettings.language !== settingsForm.language) {
-    const win = window as Record<string, unknown>
-    if (typeof win.loadLanguage === 'function') {
-      await (win.loadLanguage as (lang: string) => Promise<void>)(settingsForm.language)
-    }
+    await window.loadLanguage?.(settingsForm.language)
   }
 
   await companyStore.updateCompanySettings({

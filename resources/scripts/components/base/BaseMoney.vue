@@ -84,15 +84,13 @@ const money = computed<string | number>({
 })
 
 const currencyBindings = computed<CurrencyBindings>(() => {
-  const currency: Currency = props.currency
-    ? props.currency
-    : companyStore.selectedCompanyCurrency
+  const currency = props.currency ?? companyStore.selectedCompanyCurrency
 
   return {
-    decimal: currency.decimal_separator,
-    thousands: currency.thousand_separator,
-    prefix: currency.symbol + ' ',
-    precision: currency.precision,
+    decimal: currency?.decimal_separator ?? '.',
+    thousands: currency?.thousand_separator ?? ',',
+    prefix: currency ? currency.symbol + ' ' : '',
+    precision: currency?.precision ?? 2,
     masked: false,
   }
 })

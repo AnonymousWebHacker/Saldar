@@ -1,5 +1,4 @@
 import { computed, type Ref } from 'vue'
-import type { Tax } from '../../../types/domain/tax'
 
 export interface DocumentItem {
   id: number | string
@@ -16,7 +15,7 @@ export interface DocumentItem {
   totalTax?: number
   totalSimpleTax?: number
   totalCompoundTax?: number
-  taxes?: Partial<Tax>[]
+  taxes?: Partial<DocumentTax>[]
   item_id?: number | null
   unit_name?: string | null
   invoice_id?: number | null
@@ -39,7 +38,7 @@ export interface DocumentFormData {
   notes: string | null
   template_name: string | null
   exchange_rate?: number | null
-  currency_id?: number
+  currency_id?: number | null
   selectedCurrency?: Record<string, unknown> | string
   [key: string]: unknown
 }
@@ -48,7 +47,7 @@ export interface DocumentTax {
   id: number | string
   tax_type_id: number
   name: string
-  amount: number
+  amount: number | null
   percent: number | null
   calculation_type: string | null
   fixed_amount: number
@@ -57,7 +56,16 @@ export interface DocumentTax {
   [key: string]: unknown
 }
 
-export interface DocumentStore {
+export interface DocumentFormSlots {
+  showExchangeRate?: boolean
+  newInvoice?: unknown
+  newEstimate?: unknown
+  currentExpense?: unknown
+  currentPayment?: unknown
+  newRecurringInvoice?: unknown
+}
+
+export interface DocumentStore extends DocumentFormSlots {
   getSubTotal: number
   getNetTotal: number
   getTotalSimpleTax: number
@@ -65,7 +73,7 @@ export interface DocumentStore {
   getTotalTax: number
   getSubtotalWithDiscount: number
   getTotal: number
-  [key: string]: unknown
+  showExchangeRate?: boolean
 }
 
 export interface UseDocumentCalculationsOptions {

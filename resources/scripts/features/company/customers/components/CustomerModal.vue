@@ -127,7 +127,7 @@ const rules = computed(() => ({
 
 const v$ = useVuelidate(
   rules,
-  computed(() => customerStore.currentCustomer)
+  computed(() => ({ ...customerStore.currentCustomer, prefix: customerStore.currentCustomer.prefix }))
 )
 
 const getCustomerPortalUrl = computed<string>(() => {

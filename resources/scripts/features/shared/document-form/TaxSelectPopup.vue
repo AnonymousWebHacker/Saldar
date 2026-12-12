@@ -107,12 +107,11 @@ import { useI18n } from 'vue-i18n'
 import { useModalStore } from '../../../stores/modal.store'
 import type { TaxType } from '../../../types/domain/tax'
 import type { Currency } from '../../../types/domain/currency'
-import type { DocumentFormData, DocumentTax } from './use-document-calculations'
+import type { DocumentTax } from './use-document-calculations'
 
 interface Props {
   type?: string | null
-  store: Record<string, unknown>
-  storeProp: string
+  taxes: DocumentTax[]
   taxTypes?: TaxType[]
   companyCurrency?: Currency | Record<string, unknown> | null
   canCreateTaxType?: boolean
@@ -135,10 +134,6 @@ const { t } = useI18n()
 const modalStore = useModalStore()
 const textSearch = ref<string | null>(null)
 
-const formData = computed<DocumentFormData>(() => {
-  return props.store[props.storeProp] as DocumentFormData
-})
-
 const filteredTaxType = computed<TaxType[]>(() => {
   if (textSearch.value) {
     return props.taxTypes.filter((el) =>
@@ -148,12 +143,8 @@ const filteredTaxType = computed<TaxType[]>(() => {
   return props.taxTypes
 })
 
-const taxes = computed<DocumentTax[]>(() => {
-  return formData.value.taxes
-})
-
 const existingTaxIds = computed<Set<number>>(() => {
-  return new Set(taxes.value.map((t) => t.tax_type_id))
+  return new Set(props.taxes.map((t) => t.tax_type_id))
 })
 
 function selectTaxType(data: TaxType, close: () => void): void {

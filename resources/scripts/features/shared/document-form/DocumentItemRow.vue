@@ -415,15 +415,15 @@ import { generateClientId } from '../../../utils'
 import { announce } from '@/scripts/utils/page-focus'
 import type { Currency } from '../../../types/domain/currency'
 import type { TaxType } from '../../../types/domain/tax'
-import type { DocumentItem, DocumentFormData, DocumentTax } from './use-document-calculations'
+import type { DocumentFormSlots, DocumentItem, DocumentFormData, DocumentTax } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown> & {
+  store: DocumentFormSlots & {
     removeItem: (index: number) => void
-    updateItem: (data: Record<string, unknown>) => void
-    $patch: (fn: (state: Record<string, unknown>) => void) => void
+    updateItem: (data: DocumentItem & { index: number }) => void
+    $patch: (fn: (state: DocumentFormSlots) => void) => void
   }
-  storeProp: string
+  storeProp: keyof DocumentFormSlots
   itemData: DocumentItem
   index: number
   type?: string
@@ -583,7 +583,7 @@ const totalTax = computed<number>(() => totalSimpleTax.value + totalCompoundTax.
 const companyCurrency = computed(() => companyStore.selectedCompanyCurrency)
 
 const showBaseCurrencyEquivalent = computed<boolean>(() => {
-  return !!(formData.value.exchange_rate && (props.store as Record<string, unknown>).showExchangeRate)
+  return !!(formData.value.exchange_rate && props.store.showExchangeRate)
 })
 
 const baseCurrencyTotal = computed<number>(() => {
@@ -624,7 +624,7 @@ const v$ = useVuelidate(
 )
 
 function updateTax(data: { index: number; item: DocumentTax }): void {
-  props.store.$patch((state: Record<string, unknown>) => {
+  props.store.$patch((state: DocumentFormSlots) => {
     const form = state[props.storeProp] as DocumentFormData
     form.items[props.index].taxes![data.index] = data.item
   })
@@ -633,7 +633,7 @@ function updateTax(data: { index: number; item: DocumentTax }): void {
   const lastTax = itemTaxes[itemTaxes.length - 1]
 
   if (lastTax?.tax_type_id !== 0) {
-    props.store.$patch((state: Record<string, unknown>) => {
+    props.store.$patch((state: DocumentFormSlots) => {
       const form = state[props.storeProp] as DocumentFormData
       form.items[props.index].taxes!.push({
         id: generateClientId(),
@@ -709,7 +709,7 @@ watch(
 )
 
 function onSelectItem(itm: Record<string, unknown>): void {
-  props.store.$patch((state: Record<string, unknown>) => {
+  props.store.$patch((state: DocumentFormSlots) => {
     const form = state[props.storeProp] as DocumentFormData
     const item = form.items[props.index]
     item.name = itm.name as string
@@ -775,7 +775,7 @@ function syncItemToStore(): void {
 }
 
 function updateItemAttribute(attribute: string, value: unknown): void {
-  props.store.$patch((state: Record<string, unknown>) => {
+  props.store.$patch((state: DocumentFormSlots) => {
     const form = state[props.storeProp] as DocumentFormData
     ;(form.items[props.index] as Record<string, unknown>)[attribute] = value
   })

@@ -17,13 +17,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import NoteSelectPopup from './NoteSelectPopup.vue'
-import type { DocumentFormData } from './use-document-calculations'
+import type { DocumentFormSlots, DocumentFormData } from './use-document-calculations'
 import type { NoteType } from '../../../types/domain/note'
 
 interface Props {
-  store: Record<string, unknown>
-  storeProp: string
-  fields: Record<string, unknown> | null
+  store: DocumentFormSlots
+  storeProp: keyof DocumentFormSlots
+  fields: string[] | null
   type: NoteType | string | null
   contentLoading?: boolean
 }

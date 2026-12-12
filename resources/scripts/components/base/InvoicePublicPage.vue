@@ -11,7 +11,6 @@ import type { Customer } from '@/scripts/types/domain'
 
 declare global {
   interface Window {
-    customer_logo?: string | null
   }
 }
 

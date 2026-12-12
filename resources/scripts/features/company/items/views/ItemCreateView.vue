@@ -141,8 +141,8 @@ async function addItemUnit(): Promise<void> {
     title: t('settings.customization.items.add_item_unit'),
     componentName: 'ItemUnitModal',
     size: 'sm',
-    refreshData: (unit: { id: number }) => {
-      itemStore.currentItem.unit_id = unit.id
+    refreshData: (value) => {
+      itemStore.currentItem.unit_id = (value as { id: number }).id
     },
   })
 }

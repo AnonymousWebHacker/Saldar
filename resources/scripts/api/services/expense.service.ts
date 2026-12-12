@@ -1,3 +1,4 @@
+import type { PaginatedResponse } from '@/scripts/types/api'
 import { client } from '../client'
 import { API } from '../endpoints'
 import type { Expense, ExpenseCategory, CreateExpensePayload } from '@/scripts/types/domain/expense'
@@ -71,7 +72,7 @@ export const expenseService = {
   },
 
   // Expense Categories
-  async listCategories(params?: ListParams): Promise<ApiResponse<ExpenseCategory[]>> {
+  async listCategories(params?: ListParams): Promise<PaginatedResponse<ExpenseCategory>> {
     const { data } = await client.get(API.CATEGORIES, { params })
     return data
   },

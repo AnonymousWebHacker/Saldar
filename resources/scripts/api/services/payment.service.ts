@@ -1,3 +1,4 @@
+import type { PaginatedResponse } from '@/scripts/types/api'
 import { client } from '../client'
 import { API } from '../endpoints'
 import type { Payment, PaymentMethod, CreatePaymentPayload } from '@/scripts/types/domain/payment'
@@ -82,7 +83,7 @@ export const paymentService = {
   },
 
   // Payment Methods
-  async listMethods(params?: ListParams): Promise<ApiResponse<PaymentMethod[]>> {
+  async listMethods(params?: ListParams): Promise<PaginatedResponse<PaymentMethod>> {
     const { data } = await client.get(API.PAYMENT_METHODS, { params })
     return data
   },

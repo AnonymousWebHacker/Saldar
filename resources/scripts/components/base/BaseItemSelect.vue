@@ -85,7 +85,7 @@ function openItemModal(): void {
     modalStore.openModal({
       title: t('items.add_item'),
       componentName: 'ItemModal',
-      refreshData: (val: Item) => emit('select', val),
+      refreshData: (val) => emit('select', val as Item),
       // ItemModal owns its own form; hand it the typed search text to pre-fill the name.
       data: {
         name: searchQuery.value,

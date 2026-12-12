@@ -1,6 +1,6 @@
 <template>
   <component
-    :is="heroIcons[name]"
+    :is="heroIcons[name as keyof typeof heroIcons]"
     v-if="isLoaded"
     class="h-5 w-5"
     :class="MIRRORED.has(name) ? 'rtl:-scale-x-100' : ''"
@@ -9,7 +9,6 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import type { Component } from 'vue'
 import * as heroIcons from '@heroicons/vue/24/outline'
 
 const isLoaded = ref<boolean>(false)

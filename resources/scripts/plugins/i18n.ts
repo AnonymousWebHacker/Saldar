@@ -191,7 +191,7 @@ export function createAppI18n(
         return message
       }
 
-      return message.replace(/\bInvoiceShelf\b/g, 'Saldar')
+      return typeof message === 'string' ? message.replace(/\bInvoiceShelf\b/g, 'Saldar') : message
     },
     messages: messages as I18nOptions['messages'],
   }

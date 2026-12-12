@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { helpers, requiredIf } from '@vuelidate/validators'
 import useVuelidate from '@vuelidate/core'
@@ -43,9 +43,9 @@ const rules = {
   },
 }
 
-const v$ = useVuelidate(
+const v$ = useVuelidate<{ value: unknown }, typeof rules>(
   rules,
-  computed(() => props.field),
+  { value: toRef((): unknown => props.field.value) },
   { $scope: props.customFieldScope }
 )
 

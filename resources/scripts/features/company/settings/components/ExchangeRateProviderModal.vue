@@ -237,8 +237,9 @@ async function submitExchangeRate(): Promise<void> {
   v$.value.$touch()
   if (v$.value.$invalid) return
 
-  const data: Record<string, unknown> = {
+  const data: Parameters<typeof exchangeRateService.createProvider>[0] = {
     ...currentExchangeRate.value,
+    key: currentExchangeRate.value.key ?? '',
   }
 
   const config = buildDriverConfigPayload()
@@ -251,7 +252,7 @@ async function submitExchangeRate(): Promise<void> {
     if (isEdit.value && currentExchangeRate.value.id) {
       await exchangeRateService.updateProvider(
         currentExchangeRate.value.id,
-        data as Parameters<typeof exchangeRateService.updateProvider>[1]
+        data
       )
       notificationStore.showNotification({
         type: 'success',
@@ -259,7 +260,7 @@ async function submitExchangeRate(): Promise<void> {
       })
     } else {
       await exchangeRateService.createProvider(
-        data as Parameters<typeof exchangeRateService.createProvider>[0]
+        data
       )
       notificationStore.showNotification({
         type: 'success',

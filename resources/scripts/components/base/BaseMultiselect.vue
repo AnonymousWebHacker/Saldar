@@ -11,7 +11,7 @@
   <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
   <div
     v-else
-    :id="id"
+    :id="id == null ? undefined : String(id)"
     ref="rootRef"
     v-bind="{ ...rootAttrs, ...(searchable && !disabled ? {} : comboboxAttrs) }"
     :tabindex="rootTabIndex"
@@ -253,7 +253,7 @@
       <input
         v-if="mode === 'single'"
         type="hidden"
-        :name="name"
+        :name="name == null ? undefined : String(name)"
         :value="plainValue ?? ''"
       />
       <template v-else>

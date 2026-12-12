@@ -1,5 +1,5 @@
 <template>
-  <router-link v-bind="$attrs" :class="containerClass">
+  <router-link v-bind="$attrs" :to="to" :class="containerClass">
     <span v-if="hasIconSlot" class="me-3">
       <slot name="icon" />
     </span>
@@ -9,8 +9,10 @@
 
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 interface Props {
+  to: RouteLocationRaw
   title?: string
   active: boolean
   index?: number | null

@@ -94,7 +94,7 @@
     <input
       :dir="inputDir"
       v-bind="{ ...fieldAttrs, ...$attrs }"
-      :type="inputType"
+      :type="type"
       :value="modelValue"
       :disabled="disabled"
       :class="[
@@ -170,6 +170,7 @@
 </template>
 
 <script setup lang="ts">
+import type { InputTypeHTMLAttribute } from "vue"
 import { computed, ref, useSlots } from 'vue'
 import { useFormField } from '@/scripts/composables/use-form-field'
 
@@ -179,7 +180,7 @@ interface ModelModifiers {
 
 interface Props {
   contentLoading?: boolean
-  type?: number | string
+  type?: InputTypeHTMLAttribute
   modelValue?: string | number
   loading?: boolean
   loadingPosition?: 'left' | 'right'

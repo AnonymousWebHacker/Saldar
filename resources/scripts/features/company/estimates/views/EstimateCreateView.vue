@@ -213,7 +213,7 @@ const rules = {
 
 const v$ = useVuelidate(
   rules,
-  computed(() => estimateStore.newEstimate),
+  computed(() => ({ ...estimateStore.newEstimate, exchange_rate: estimateStore.newEstimate.exchange_rate })),
   { $scope: estimateValidationScope },
 )
 
