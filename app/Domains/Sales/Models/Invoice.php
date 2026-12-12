@@ -11,6 +11,7 @@ use App\Domains\Money\Models\Currency;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Receivables\Models\Transaction;
+use App\Domains\Sales\Application\InvoicePaymentLinks;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
 use App\Domains\Sales\Contracts\InvoicePdfDataProvider;
 use App\Domains\Taxation\Models\Tax;
@@ -645,17 +646,18 @@ class Invoice extends Model implements HasMedia
         return app(InvoicePdfDataProvider::class)->getPdfData($this);
     }
 
-    /**
-     * An invoice PDF can carry a module's e-invoice XML, so an archive records
-     * whether attachments applied to the company when it was filed.
-     *
-     * @return array<string, mixed>
-     */
+    protected function archivesPdfOnRead(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, mixed> */
     protected function archivedPdfProperties(): array
     {
         return [
             'pdf_attachments_applied' => app(InvoicePdfAttachments::class)->applyTo($this->company_id),
             'billing_contact' => $this->billingContactFingerprint(),
+            'invoice_revision' => $this->pdfRevision(),
         ];
     }
 
@@ -669,7 +671,42 @@ class Invoice extends Model implements HasMedia
     protected function archivedPdfIsCurrent(array $properties): bool
     {
         return (bool) ($properties['pdf_attachments_applied'] ?? false) === app(InvoicePdfAttachments::class)->applyTo($this->company_id)
-            && ($properties['billing_contact'] ?? null) === $this->billingContactFingerprint();
+            && ($properties['billing_contact'] ?? null) === $this->billingContactFingerprint()
+            && ($properties['invoice_revision'] ?? null) === $this->pdfRevision();
+    }
+
+    private function pdfRevision(): string
+    {
+        $this->loadMissing([
+            'items.taxes', 'items.fields', 'taxes', 'fields', 'creditNotes', 'tableSettings',
+            'company.address', 'company.media', 'customer.billingAddress', 'customer.shippingAddress',
+        ]);
+        $settings = CompanySetting::getSettings([
+            'language', 'carbon_date_format', 'carbon_time_format', 'invoice_use_time',
+            'invoice_company_address_format', 'invoice_billing_address_format', 'invoice_shipping_address_format',
+            InvoicePaymentLinks::SETTING, InvoicePaymentLinks::QR_SETTING,
+        ], $this->company_id)->sortKeys()->all();
+        $attributes = $this->getRawOriginal();
+        unset($attributes['updated_at']);
+        ksort($attributes);
+        $rows = fn ($models) => $models->sortBy('id')->map(fn ($model) => $model->getRawOriginal())->values()->all();
+
+        return hash('sha256', serialize([
+            $attributes,
+            $this->items->sortBy('id')->map(fn ($item) => [
+                $item->getRawOriginal(), $rows($item->taxes), $rows($item->fields),
+            ])->values()->all(),
+            $rows($this->taxes),
+            $rows($this->fields),
+            $rows($this->creditNotes),
+            $rows($this->tableSettings),
+            $this->company?->name,
+            $this->company?->getMedia('logo')->first()?->getKey(),
+            $this->company?->address?->getRawOriginal(),
+            $this->customer?->billingAddress?->getRawOriginal(),
+            $this->customer?->shippingAddress?->getRawOriginal(),
+            $settings,
+        ]));
     }
 
     /**

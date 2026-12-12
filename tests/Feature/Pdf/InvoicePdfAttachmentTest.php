@@ -13,6 +13,7 @@ use App\Platform\Pdf\Rendering\ResponseStream;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Storage;
 use InvoiceShelf\Modules\Contracts\Host\PdfCapabilities;
 use InvoiceShelf\Modules\Pdf\Contracts\InvoicePdfAttachmentProvider;
 use InvoiceShelf\Modules\Pdf\Data\FacturXAttachment as ModuleFacturXAttachment;
@@ -234,4 +235,26 @@ test('an archive is served only while it matches whether attachments apply', fun
     expect($this->invoice->generatePDF('invoice', 'INV-000042', true))->toBeTrue()
         ->and($this->invoice->fresh()->getMedia('invoice'))->toHaveCount(1)
         ->and($this->invoice->fresh()->getGeneratedPDF('invoice'))->not->toBeFalse();
+});
+
+test('opening an invoice reuses its private pdf until its lines or payment settings change', function () {
+    Setting::setSetting('save_pdf_to_disk', 'NO');
+    Storage::fake('local');
+    $open = fn () => $this->invoice->fresh()->getGeneratedPDFOrStream('invoice')->getContent();
+
+    expect($open())->toStartWith('%PDF-');
+    expect($open())->toStartWith('%PDF-')
+        ->and($this->recorder->attachments)->toHaveCount(1);
+
+    $this->invoice->items()->firstOrFail()->update(['name' => 'Updated service']);
+
+    expect($open())->toStartWith('%PDF-')
+        ->and($this->recorder->attachments)->toHaveCount(2);
+
+    CompanySetting::setSettings(['invoice_payment_link' => 'https://payment.example/updated'], $this->company->id);
+
+    expect($open())->toStartWith('%PDF-');
+    expect($open())->toStartWith('%PDF-')
+        ->and($this->recorder->attachments)->toHaveCount(3)
+        ->and($this->invoice->fresh()->getMedia('invoice'))->toHaveCount(1);
 });

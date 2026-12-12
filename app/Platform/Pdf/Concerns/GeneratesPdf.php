@@ -7,11 +7,16 @@ use App\Domains\Contacts\Models\Address;
 use App\Platform\Operations\Models\Setting;
 use App\Platform\Pdf\Application\FontService;
 use App\Platform\Pdf\Rendering\PdfHtmlSanitizer;
+use App\Platform\Storage\Application\FileDiskService;
 use App\Platform\Storage\Models\FileDisk;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * PDF behaviour shared by the documents that can be rendered and archived:
@@ -30,33 +35,92 @@ trait GeneratesPdf
      */
     public function getGeneratedPDFOrStream($collection_name)
     {
-        $archived = $this->getGeneratedPDF($collection_name);
+        $archived = $this->readArchivedPdf($collection_name);
+        if ($archived === null && $this->archivesPdfOnRead()) {
+            try {
+                $archived = Cache::lock("pdf:{$collection_name}:{$this->getKey()}", 120)
+                    ->block(15, function () use ($collection_name) {
+                        $document = $this->fresh() ?? $this;
 
-        // file_exists() only answers for real filesystem paths, so an archive
-        // held on a remote disk — for which getGeneratedPDF hands back a signed
-        // URL — never satisfies this check and is rendered again instead.
-        if ($archived && file_exists($archived['path'])) {
-            $body = file_get_contents($archived['path']);
-            $file_name = $archived['file_name'];
-        } else {
-            $language = CompanySetting::getSetting('language', $this->company_id);
-
-            App::setLocale($language);
-            app(FontService::class)->ensureFontsForLocale($language);
-
-            // output(), never stream(): the drivers' stream() already hands back
-            // a Response, and nesting one response inside another casts it to a
-            // string, gluing the "HTTP/1.0 200 OK" preamble in front of the
-            // file. Viewers only sniff the opening kilobyte for %PDF so this
-            // looked healthy, while anything that validates the bytes (PDF/A
-            // conformance, text extraction) choked on them.
-            $body = $this->getPDFData()->output();
-            $file_name = $this->{$collection_name.'_number'}.'.pdf';
+                        return $document->readArchivedPdf($collection_name)
+                            ?? $document->renderPdfForRead($collection_name);
+                    });
+            } catch (LockTimeoutException) {
+                $archived = $this->readArchivedPdf($collection_name);
+            }
         }
+
+        [$body, $file_name] = $archived ?? [
+            $this->renderPdfBytes(), $this->{$collection_name.'_number'}.'.pdf',
+        ];
 
         return response($body, 200)
             ->header('Content-Type', 'application/pdf')
             ->header('Content-Disposition', sprintf('inline; filename="%s"', $file_name));
+    }
+
+    protected function archivesPdfOnRead(): bool
+    {
+        return false;
+    }
+
+    private function readArchivedPdf(string $collection): ?array
+    {
+        try {
+            $archive = $this->currentPdfArchive($collection);
+            $body = $archive ? Storage::disk($archive->disk)->get($archive->getPathRelativeToRoot()) : null;
+
+            return is_string($body) && str_starts_with($body, '%PDF-')
+                ? [$body, $archive->getCustomProperty('download_name', $archive->file_name)]
+                : null;
+        } catch (\Exception) {
+            return null;
+        }
+    }
+
+    private function currentPdfArchive(string $collection): ?Media
+    {
+        $archive = $this->getMedia($collection)->last();
+
+        if (! $archive || ! $this->archivedPdfIsCurrent($archive->custom_properties)) {
+            return null;
+        }
+
+        $fileDisk = FileDisk::find($archive->getCustomProperty('file_disk_id'));
+        if (! $fileDisk) {
+            return null;
+        }
+
+        app(FileDiskService::class)->registerDisk($fileDisk);
+
+        return $archive;
+    }
+
+    private function renderPdfForRead(string $collection): array
+    {
+        $properties = $this->archivedPdfProperties();
+        $body = $this->renderPdfBytes();
+        $fileName = $this->{$collection.'_number'}.'.pdf';
+
+        // Keep the on-demand copy on private storage. The global setting
+        // still governs background archives on the administrator's disk.
+        $disk = FileDisk::query()->where('type', FileDisk::DISK_TYPE_SYSTEM)
+            ->where('driver', 'local')->where('name', '!=', 'public')->first();
+
+        if ($disk) {
+            $this->storePdfBytes($collection, $fileName, $body, $disk, $properties, true);
+        }
+
+        return [$body, $fileName];
+    }
+
+    private function renderPdfBytes(): string
+    {
+        $language = CompanySetting::getSetting('language', $this->company_id);
+        App::setLocale($language);
+        app(FontService::class)->ensureFontsForLocale($language);
+
+        return $this->getPDFData()->output();
     }
 
     /**
@@ -73,25 +137,16 @@ trait GeneratesPdf
     public function getGeneratedPDF($collection_name)
     {
         try {
-            $archive = $this->getMedia($collection_name)->last();
-
-            if (! $archive || ! $this->archivedPdfIsCurrent($archive->custom_properties)) {
+            $archive = $this->currentPdfArchive($collection_name);
+            if (! $archive) {
                 return false;
             }
-
-            $file_disk = FileDisk::find($archive->custom_properties['file_disk_id']);
-
-            if (! $file_disk) {
-                return false;
-            }
-
-            $file_disk->setConfig();
 
             return collect([
-                'path' => $file_disk->driver == 'local'
+                'path' => config("filesystems.disks.{$archive->disk}.driver") === 'local'
                     ? $archive->getPath()
                     : $archive->getTemporaryUrl(Carbon::now()->addMinutes(5)),
-                'file_name' => $archive->file_name,
+                'file_name' => $archive->getCustomProperty('download_name', $archive->file_name),
             ]);
         } catch (\Exception) {
             return false;
@@ -102,9 +157,7 @@ trait GeneratesPdf
      * Render the document and file the result under a media collection.
      *
      * Archiving is opt-in installation-wide; switched off, this is a no-op
-     * reporting zero. Otherwise the render lands in the local temp area first,
-     * is handed to the media library on the default disk, and the temp copy is
-     * swept up afterwards.
+     * reporting zero. Otherwise the render is handed to the media library on the default disk.
      *
      * @return true|int|string true once filed, 0 when archiving is off, or the
      *                         failure message when the media library refused it
@@ -115,41 +168,57 @@ trait GeneratesPdf
             return 0;
         }
 
-        $language = CompanySetting::getSetting('language', $this->company_id);
-
-        App::setLocale($language);
-        app(FontService::class)->ensureFontsForLocale($language);
-
-        $pdf = $this->getPDFData();
-
-        $temp_directory = 'temp/'.$collection_name.'/'.$this->id;
-        $temp_file = $temp_directory.'/temp.pdf';
-
-        Storage::disk('local')->put($temp_file, $pdf->output());
-
-        if ($deleteExistingFile) {
-            $this->clearMediaCollection($collection_name);
+        $disk = FileDisk::whereSetAsDefault(true)->first();
+        if (! $disk) {
+            return 0;
         }
 
-        $default_disk = FileDisk::whereSetAsDefault(true)->first();
+        if ($this->archivesPdfOnRead()) {
+            return Cache::lock("pdf:{$collection_name}:{$this->getKey()}", 120)
+                ->block(15, function () use ($collection_name, $file_name, $disk) {
+                    $document = $this->fresh() ?? $this;
+                    if ($document->readArchivedPdf($collection_name) !== null) {
+                        return true;
+                    }
 
-        if ($default_disk) {
-            $default_disk->setConfig();
+                    $properties = $document->archivedPdfProperties();
+
+                    return $document->storePdfBytes(
+                        $collection_name, $file_name.'.pdf', $document->renderPdfBytes(), $disk, $properties, true,
+                    );
+                });
         }
 
-        $temp_path = Storage::disk('local')->path($temp_file);
+        return $this->storePdfBytes(
+            $collection_name, $file_name.'.pdf', $this->renderPdfBytes(), $disk,
+            $this->archivedPdfProperties(), $deleteExistingFile,
+        );
+    }
 
+    private function storePdfBytes(string $collection, string $fileName, string $body, FileDisk $disk, array $properties, bool $replace): bool|string
+    {
         try {
-            $this->addMedia($temp_path)
-                ->withCustomProperties(['file_disk_id' => $default_disk->id, ...$this->archivedPdfProperties()])
-                ->usingFileName($file_name.'.pdf')
-                ->toMediaCollection($collection_name, config('filesystems.default'));
+            $registered = app(FileDiskService::class)->registerDisk($disk);
+            if ($this->archivesPdfOnRead()) {
+                // Invoices share a directory, even across companies with the
+                // same invoice number. Keep each archive's physical name unique.
+                $properties['download_name'] = $fileName;
+                $fileName = Str::uuid().'.pdf';
+            }
+            $archive = $this->addMediaFromString($body)
+                ->withCustomProperties(['file_disk_id' => $disk->id, ...$properties])
+                ->usingFileName($fileName)
+                ->toMediaCollection($collection, $registered);
 
-            Storage::disk('local')->deleteDirectory($temp_directory);
+            if ($replace) {
+                $this->clearMediaCollectionExcept($collection, $archive);
+            }
+
+            $this->unsetRelation('media');
 
             return true;
-        } catch (\Exception $e) {
-            return $e->getMessage();
+        } catch (\Exception $exception) {
+            return $exception->getMessage();
         }
     }
 
