@@ -121,9 +121,10 @@ Route::get('/register', function () {
 // Move other http requests to the Vue App
 // -------------------------------------------------
 
+// Explicit module web routes can protect a page before the SPA fallback.
 Route::get('/admin/{vue?}', function () {
     return view('app');
-})->where('vue', '[\/\w\.-]*')->name('admin.dashboard')->middleware(['install', 'redirect-if-unauthenticated']);
+})->where('vue', '[\/\w\.-]*')->fallback()->name('admin.dashboard')->middleware(['install', 'redirect-if-unauthenticated']);
 
 Route::get('{company:slug}/customer/{vue?}', function (Company $company) {
     return view('app')->with([

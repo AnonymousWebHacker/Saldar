@@ -35,13 +35,12 @@ const dropdownMenuItems = computed<DropdownMenuItem[]>(() => {
       title: t(item.title),
     }))
 
-  items.push(
-    ...extensionItems(extensionRegistry.companySettingsNavigation.value).map((item) => ({
-      title: t(item.title),
-      link: router.resolve(item.to).fullPath,
-      icon: item.icon,
-    })),
-  )
+  for (const item of extensionItems(extensionRegistry.companySettingsNavigation.value)) {
+    const target = router.resolve(item.to)
+    if (target.meta.isOwner && !userStore.isOwner) continue
+
+    items.push({ title: t(item.title), link: target.fullPath, icon: item.icon })
+  }
 
   if (showDangerZone.value) {
     items.push({
