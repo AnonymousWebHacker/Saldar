@@ -6,6 +6,7 @@ use App\Domains\Contacts\Application\CustomerService;
 use App\Domains\Contacts\Http\Requests\CustomerRequest;
 use App\Domains\Contacts\Http\Requests\DeleteCustomersRequest;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
+use App\Domains\Contacts\Http\Resources\CustomerTableResource;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Reporting\Queries\CustomerStatementQuery;
 use App\Platform\Http\Controller;
@@ -44,17 +45,27 @@ class CustomersController extends Controller
         $perPage = $request->has('limit') ? $request->limit : 10;
         $filters = $request->all();
 
-        $customers = Customer::query()
-            ->with(CustomerResource::LIST_RELATIONS)
+        $tableView = $request->query('view') === 'table';
+        $query = Customer::query()
             ->whereCompany()
-            ->applyFilters($filters)
-            ->paginateData($perPage);
+            ->applyFilters($filters);
+
+        if ($tableView) {
+            $query->select(['id', 'name', 'phone', 'contact_name', 'company_id', 'currency_id', 'created_at'])
+                ->with(['currency', 'tableDateFormat']);
+        } else {
+            $query->with(CustomerResource::LIST_RELATIONS);
+        }
+
+        $customers = $query->paginateData($perPage);
 
         $this->withAccountSummaries($customers);
 
         $companyTotal = Customer::whereCompany()->count();
 
-        return CustomerResource::collection($customers)->additional([
+        $resource = $tableView ? CustomerTableResource::class : CustomerResource::class;
+
+        return $resource::collection($customers)->additional([
             'meta' => ['customer_total_count' => $companyTotal],
         ]);
     }

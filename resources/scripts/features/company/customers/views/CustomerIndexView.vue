@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { CustomerTableRow } from '@/scripts/types/domain/customer'
 import type { ColumnDef } from '@/scripts/components/table/DataTable.vue'
 import { debouncedWatch } from '@vueuse/core'
 import { reactive, ref, computed, onUnmounted } from 'vue'
@@ -18,7 +19,7 @@ interface FetchParams {
 }
 
 interface FetchResult {
-  data: unknown[]
+  data: CustomerTableRow[]
   pagination: {
     totalPages: number
     currentPage: number
@@ -154,7 +155,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   }
 
   isFetchingInitialData.value = true
-  const response = await customerStore.fetchCustomers(data)
+  const response = await customerStore.fetchCustomerTable(data)
   isFetchingInitialData.value = false
 
   return {

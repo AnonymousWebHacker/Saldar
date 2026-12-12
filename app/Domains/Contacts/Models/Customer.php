@@ -107,6 +107,12 @@ class Customer extends Authenticatable implements HasMedia
         return $this->hasMany(Address::class, 'customer_id');
     }
 
+    public function tableDateFormat(): HasOne
+    {
+        return $this->hasOne(CompanySetting::class, 'company_id', 'company_id')
+            ->where('option', 'carbon_date_format');
+    }
+
     /**
      * The address invoices are billed to.
      */
@@ -179,7 +185,9 @@ class Customer extends Authenticatable implements HasMedia
      */
     public function getFormattedCreatedAtAttribute($value)
     {
-        $format = CompanySetting::getSetting('carbon_date_format', $this->company_id);
+        $format = $this->relationLoaded('tableDateFormat')
+            ? $this->tableDateFormat?->value
+            : CompanySetting::getSetting('carbon_date_format', $this->company_id);
 
         return Carbon::parse($this->created_at)->translatedFormat($format);
     }

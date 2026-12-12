@@ -44,6 +44,11 @@ export interface Customer {
   currency?: Currency
 }
 
+export type CustomerTableRow = Pick<Customer,
+  'id' | 'name' | 'contact_name' | 'phone' | 'account_balance' | 'due_amount' |
+  'formatted_created_at' | 'currency'
+>
+
 export interface CreateCustomerPayload {
   name: string
   contact_name?: string

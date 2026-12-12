@@ -33,6 +33,29 @@ test('get customers', function () {
     $response->assertOk();
 });
 
+test('the customer table returns balances and leaves contact details to the detail endpoint', function () {
+    $customer = Customer::factory()->create();
+
+    Invoice::factory()->sent()->create([
+        'customer_id' => $customer->id,
+        'company_id' => $customer->company_id,
+        'due_amount' => 1500,
+    ]);
+
+    getJson('api/v1/customers?view=table&display_name='.urlencode($customer->name))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $customer->id)
+        ->assertJsonPath('data.0.account_balance', 1500)
+        ->assertJsonMissingPath('data.0.email')
+        ->assertJsonMissingPath('data.0.billing')
+        ->assertJsonMissingPath('data.0.company');
+
+    getJson('api/v1/customers/'.$customer->id)
+        ->assertOk()
+        ->assertJsonPath('data.email', $customer->email);
+});
+
 test('get all customers hydrates account summaries without pagination', function () {
     $customer = Customer::factory()->create([
         'company_id' => User::find(1)->companies()->first()->id,

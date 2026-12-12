@@ -12,7 +12,7 @@ import { useNotificationStore } from '../../../stores/notification.store'
 import { useGlobalStore } from '../../../stores/global.store'
 import { useCompanyStore } from '../../../stores/company.store'
 import { handleApiError } from '../../../utils/error-handling'
-import type { Customer, CreateCustomerPayload } from '../../../types/domain/customer'
+import type { Customer, CustomerTableRow, CreateCustomerPayload } from '../../../types/domain/customer'
 import type { Address } from '../../../types/domain/user'
 import type { ApiResponse, DeletePayload } from '../../../types/api'
 
@@ -86,7 +86,7 @@ function createCustomerStub(): CustomerForm {
 
 export const useCustomerStore = defineStore('customer', () => {
   // State
-  const customers = ref<Customer[]>([])
+  const customers = ref<CustomerTableRow[]>([])
   const totalCustomers = ref<number>(0)
   const selectAllField = ref<boolean>(false)
   const selectedCustomers = ref<number[]>([])
@@ -144,6 +144,18 @@ export const useCustomerStore = defineStore('customer', () => {
   async function fetchCustomers(params?: CustomerListParams): Promise<CustomerListResponse> {
     try {
       const response = await customerService.list(params)
+      customers.value = response.data
+      totalCustomers.value = response.meta.customer_total_count
+      return response
+    } catch (err: unknown) {
+      handleApiError(err)
+      throw err
+    }
+  }
+
+  async function fetchCustomerTable(params: CustomerListParams): Promise<CustomerListResponse<CustomerTableRow>> {
+    try {
+      const response = await customerService.listTable(params)
       customers.value = response.data
       totalCustomers.value = response.meta.customer_total_count
       return response
@@ -323,6 +335,7 @@ export const useCustomerStore = defineStore('customer', () => {
     copyAddress,
     fetchCustomerInitialSettings,
     fetchCustomers,
+    fetchCustomerTable,
     fetchViewCustomer,
     fetchCustomer,
     addCustomer,

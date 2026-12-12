@@ -1,7 +1,7 @@
 import type { ResolvedPeriod } from './dashboard.service'
 import { client } from '../client'
 import { API } from '../endpoints'
-import type { Customer, CreateCustomerPayload } from '@/scripts/types/domain/customer'
+import type { Customer, CustomerTableRow, CreateCustomerPayload } from '@/scripts/types/domain/customer'
 import type {
   ApiResponse,
   ListParams,
@@ -93,8 +93,8 @@ export interface CustomerListMeta {
   customer_total_count: number
 }
 
-export interface CustomerListResponse {
-  data: Customer[]
+export interface CustomerListResponse<Row = Customer> {
+  data: Row[]
   meta: CustomerListMeta
 }
 
@@ -127,6 +127,11 @@ export interface CustomerStatsResponse {
 export const customerService = {
   async list(params?: CustomerListParams): Promise<CustomerListResponse> {
     const { data } = await client.get(API.CUSTOMERS, { params })
+    return data
+  },
+
+  async listTable(params: CustomerListParams): Promise<CustomerListResponse<CustomerTableRow>> {
+    const { data } = await client.get(API.CUSTOMERS, { params: { ...params, view: 'table' } })
     return data
   },
 
