@@ -143,6 +143,7 @@ For a traditional web-server installation, see the
 [manual installation guide](https://docs.invoiceshelf.com/install/manual.html).
 InvoiceShelf 3.x requires PHP 8.4 or 8.5 and supports MySQL/MariaDB,
 PostgreSQL, and SQLite. Docker includes the required application runtime.
+For an existing SQLite installation, see [Copying SQLite to PostgreSQL](docs/features/sqlite-to-postgresql.md).
 
 ## Learn and get help
 
