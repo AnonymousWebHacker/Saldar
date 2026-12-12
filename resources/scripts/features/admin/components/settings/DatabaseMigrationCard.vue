@@ -38,6 +38,13 @@ onMounted(async () => {
     ready.value = data.ready
     preset.value = data.preset
     usePreset.value = data.preset !== null
+
+    if (data.preset) {
+      fields.host = data.preset.host ?? ''
+      fields.port = String(data.preset.port)
+      fields.database = data.preset.database ?? ''
+      fields.username = data.preset.username ?? ''
+    }
   } catch {
     result.value = 'request_error'
   } finally {
