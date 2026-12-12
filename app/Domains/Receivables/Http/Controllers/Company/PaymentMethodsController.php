@@ -28,13 +28,18 @@ class PaymentMethodsController extends Controller
     {
         $this->authorize('viewAny', PaymentMethod::class);
 
-        // Filters come first: the method_id filter widens the query with an OR,
-        // so the type and company conditions have to close over it.
-        $paymentMethods = PaymentMethod::applyFilters($request->all())
+        $compact = in_array($request->query('view'), ['table', 'options'], true);
+        $query = PaymentMethod::query()
             ->where('type', PaymentMethod::TYPE_GENERAL)
             ->whereCompany()
-            ->latest()
-            ->paginateData($request->input('limit', 5));
+            ->where(fn ($filters) => $filters->applyFilters($request->only(['method_id', 'search'])))
+            ->latest();
+
+        if ($compact) {
+            $query->select(['id', 'name', 'company_id', 'type']);
+        }
+
+        $paymentMethods = $query->paginateData($request->input('limit', 5));
 
         return PaymentMethodResource::collection($paymentMethods);
     }

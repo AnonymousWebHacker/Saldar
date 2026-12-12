@@ -35,7 +35,7 @@ class PaymentMethodResource extends JsonResource
             'company_id' => $method->company_id,
             'type' => $method->type,
             'company' => $this->when(
-                $method->company()->exists(),
+                ! in_array($request->query('view'), ['table', 'options'], true) && $method->company()->exists(),
                 fn () => new CompanyResource($method->company)
             ),
         ];

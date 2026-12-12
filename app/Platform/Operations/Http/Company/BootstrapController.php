@@ -15,6 +15,7 @@ use App\Platform\Http\Controller;
 use App\Platform\Modules\Models\Module;
 use App\Platform\Operations\Http\Concerns\GeneratesMenu;
 use App\Platform\Operations\Models\Setting;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use InvoiceShelf\Modules\Registry as ModuleRegistry;
@@ -76,7 +77,7 @@ class BootstrapController extends Controller
      * Everything every variant carries, with the company-scoped slots empty.
      * Each variant fills in the ones that apply to it.
      */
-    private function envelope($user, ?Currency $currency): array
+    private function envelope($user, ?Currency $currency, ?int $companyId = null): array
     {
         return [
             'current_user' => new UserResource($user),
@@ -94,7 +95,7 @@ class BootstrapController extends Controller
             'pending_invitations' => CompanyInvitationResource::collection(
                 $this->openInvitations($user)
             ),
-            'announcements' => $this->announcements->activeFor($user, null),
+            'announcements' => $this->announcements->activeFor($user, $companyId),
         ];
     }
 
@@ -116,7 +117,7 @@ class BootstrapController extends Controller
      */
     private function companyView(Request $request, $user, $memberships): array
     {
-        $company = $this->activeCompany($request, $user);
+        $company = $this->activeCompany($request, $memberships);
 
         // The owner gate on navigation entries reads the company header, and
         // the SPA's first call after login carries none: it only learns its
@@ -150,7 +151,7 @@ class BootstrapController extends Controller
                 ->values();
         }
 
-        return array_merge($this->envelope($user, $currency), [
+        return array_merge($this->envelope($user, $currency, $company->id), [
             'current_user_abilities' => $abilities,
             'companies' => CompanyResource::collection($memberships),
             'current_company' => new CompanyResource($company),
@@ -159,7 +160,6 @@ class BootstrapController extends Controller
             'setting_menu' => $settingMenu,
             'modules' => Module::where('enabled', true)->pluck('name'),
             'user_menu' => $this->moduleUserMenu(),
-            'announcements' => $this->announcements->activeFor($user, (int) $company->id),
         ]);
     }
 
@@ -167,15 +167,9 @@ class BootstrapController extends Controller
      * The workspace this request talks about: the one named by the company
      * header when the user is actually a member of it, their first otherwise.
      */
-    private function activeCompany(Request $request, $user): ?Company
+    private function activeCompany(Request $request, Collection $memberships): Company
     {
-        $requested = Company::find($request->header('company'));
-
-        if ($requested && $user->hasCompany($requested->id)) {
-            return $requested;
-        }
-
-        return $user->companies()->first();
+        return $memberships->find($request->header('company')) ?? $memberships->first();
     }
 
     /**

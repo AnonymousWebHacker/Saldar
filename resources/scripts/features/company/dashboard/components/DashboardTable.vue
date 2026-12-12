@@ -74,7 +74,7 @@ const loadDueInvoices = computed(() => {
   return async ({ page }: { page: number }) => {
     if (page === 1) return firstPage
 
-    const result = await dashboardService.load({ due_page: page })
+    const result = await dashboardService.dueInvoices(page)
     return tablePage(result.recent_due_invoices, result.recent_due_invoices_total, page)
   }
 })
@@ -84,7 +84,7 @@ const loadRecentPayments = computed(() => {
   return async ({ page }: { page: number }) => {
     if (page === 1) return firstPage
 
-    const result = await dashboardService.load({ payments_page: page })
+    const result = await dashboardService.recentPayments(page)
     return tablePage(result.recent_payments, result.recent_payments_total, page)
   }
 })

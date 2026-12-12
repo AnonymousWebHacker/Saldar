@@ -120,9 +120,9 @@ debouncedWatch(
 )
 
 onMounted(() => {
-  // The table loads the members itself
-  memberStore.fetchRoles()
-  memberStore.fetchPendingInvitations()
+  if (userStore.currentUser?.is_owner) {
+    void memberStore.fetchPendingInvitations()
+  }
 })
 
 onUnmounted(() => {
@@ -169,6 +169,10 @@ function clearFilter(): void {
 function toggleFilter(): void {
   if (showFilters.value) {
     clearFilter()
+  } else {
+    void memberStore.fetchRoles().catch(() => {
+      // The store reports API errors.
+    })
   }
   showFilters.value = !showFilters.value
 }
@@ -424,6 +428,7 @@ function removeMultipleUsers(): void {
     </div>
 
     <InviteMemberModal
+      v-if="showInviteModal"
       :show="showInviteModal"
       @close="showInviteModal = false"
     />

@@ -69,7 +69,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
     page,
   }
 
-  const response = await paymentService.listMethods(data)
+  const response = await paymentService.listMethods({ ...data, view: 'table' })
 
   return {
     data: response.data,

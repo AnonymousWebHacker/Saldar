@@ -43,7 +43,7 @@
     </BasePageHeader>
 
     <!-- Filters -->
-    <BaseFilterWrapper :show="showFilters" @clear="clearFilter">
+    <BaseFilterWrapper v-if="showFilters" :show="showFilters" @clear="clearFilter">
       <BaseInputGroup :label="$t('payments.customer')">
         <BaseCustomerSelectInput
           v-model="filters.customer_id"
@@ -360,10 +360,8 @@ onUnmounted(() => {
   }
 })
 
-paymentStore.fetchPaymentModes({ limit: 'all' })
-
 async function searchPaymentMode(search: string): Promise<PaymentMethod[]> {
-  const res = await paymentStore.fetchPaymentModes({ search })
+  const res = await paymentStore.fetchPaymentModes({ search, view: 'options' })
   return res.data.data
 }
 
@@ -396,8 +394,9 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   }
 
   isFetchingInitialData.value = true
-  const response = await paymentStore.fetchPayments({ ...data, view: 'table' })
-  isFetchingInitialData.value = false
+  const response = await paymentStore.fetchPayments({ ...data, view: 'table' }).finally(() => {
+    isFetchingInitialData.value = false
+  })
 
   return {
     data: response.data.data,

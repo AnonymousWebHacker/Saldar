@@ -17,6 +17,7 @@ use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Sales\Models\RecurringInvoice;
 use App\Platform\Http\Controller;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Silber\Bouncer\BouncerFacade;
 
@@ -39,6 +40,27 @@ class DashboardController extends Controller
 
         $this->authorize('view dashboard', Company::find($companyId));
 
+        $canViewInvoices = BouncerFacade::can('view-invoice', Invoice::class);
+
+        if ($request->validated('section') === 'due_invoices') {
+            $page = $canViewInvoices ? $this->dueInvoices($request) : null;
+
+            return response()->json([
+                'recent_due_invoices' => $page?->items() ?? [],
+                'recent_due_invoices_total' => $page?->total() ?? 0,
+            ]);
+        }
+
+        if ($request->validated('section') === 'recent_payments') {
+            $dateFormat = CompanySetting::getSetting('carbon_date_format', $companyId);
+            $page = $this->recentPayments($request, $dateFormat);
+
+            return response()->json([
+                'recent_payments' => $page?->items() ?? [],
+                'recent_payments_total' => $page?->total() ?? 0,
+            ]);
+        }
+
         // The money chart: the fiscal year by default, or the range asked for
         $settings = CompanySetting::getSettings(['fiscal_year', 'carbon_date_format'], $companyId);
         $period = $request->reportingPeriod($settings->get('fiscal_year'));
@@ -55,7 +77,6 @@ class DashboardController extends Controller
 
         $customerCount = Customer::query()->whereCompany()->count();
 
-        $canViewInvoices = BouncerFacade::can('view-invoice', Invoice::class);
         $canViewCustomers = BouncerFacade::can('view-customer', Customer::class);
         $range = [$period->from(), $period->to()];
         $issued = Invoice::query()
@@ -124,12 +145,7 @@ class DashboardController extends Controller
         // appends per credit note for nothing. Neither list needs the relation
         // anyway — credited_status is a resource-level field, and a fully
         // credited invoice has no due amount left, so it never reaches here.
-        $recentDueInvoices = $canViewInvoices ? Invoice::with(['customer.media', 'customer.tableDateFormat', 'currency', 'tableSettings'])
-            ->whereCompany()->where('base_due_amount', '>', 0)
-            ->latest()->orderByDesc('id')
-            ->paginate(5, ['*'], 'due_page', $request->integer('due_page', 1))
-            ->through(fn (Invoice $invoice) => $invoice->makeHidden(['currency', 'tableSettings']))
-            : null;
+        $recentDueInvoices = $canViewInvoices ? $this->dueInvoices($request) : null;
 
         $recentEstimates = BouncerFacade::can('view-estimate', Estimate::class)
             ? Estimate::with(['customer.media', 'customer.tableDateFormat', 'tableDateFormat'])
@@ -140,24 +156,11 @@ class DashboardController extends Controller
                 ->makeHidden('tableDateFormat')
             : [];
 
-        foreach (collect($recentDueInvoices?->items())->concat($recentEstimates) as $document) {
+        foreach ($recentEstimates as $document) {
             $document->customer?->makeHidden(['media', 'tableDateFormat']);
         }
 
-        $recentPayments = BouncerFacade::can('view-payment', Payment::class)
-            ? Payment::query()->whereCompany()
-                ->with(['customer:id,name', 'currency', 'paymentMethod:id,name'])
-                ->orderByDesc('payment_date')->orderByDesc('id')
-                ->paginate(5, ['*'], 'payments_page', $request->integer('payments_page', 1))
-                ->through(fn (Payment $payment) => [
-                    'id' => $payment->id,
-                    'customer' => $payment->customer?->name,
-                    'date' => Carbon::parse($payment->payment_date)->translatedFormat($dateFormat),
-                    'amount' => (int) $payment->amount,
-                    'method' => $payment->paymentMethod?->name,
-                    'currency' => $payment->currency,
-                ])
-            : null;
+        $recentPayments = $this->recentPayments($request, $dateFormat);
 
         // The recent document lists are gated on the viewer's own document rights and come
         // back empty — never absent — when those are missing. The counters and
@@ -191,5 +194,36 @@ class DashboardController extends Controller
             'total_net_income' => $cashflow['total_net_income'],
             'period' => $cashflow['period'],
         ]);
+    }
+
+    private function dueInvoices(DashboardRequest $request): LengthAwarePaginator
+    {
+        return Invoice::with(['customer.media', 'customer.tableDateFormat', 'currency', 'tableSettings'])
+            ->whereCompany()->where('base_due_amount', '>', 0)
+            ->latest()->orderByDesc('id')
+            ->paginate(5, ['*'], 'due_page', $request->integer('due_page', 1))
+            ->through(function (Invoice $invoice) {
+                $invoice->customer?->makeHidden(['media', 'tableDateFormat']);
+
+                return $invoice->makeHidden(['currency', 'tableSettings']);
+            });
+    }
+
+    private function recentPayments(DashboardRequest $request, ?string $dateFormat): ?LengthAwarePaginator
+    {
+        return BouncerFacade::can('view-payment', Payment::class)
+            ? Payment::query()->whereCompany()
+                ->with(['customer:id,name', 'currency', 'paymentMethod:id,name'])
+                ->orderByDesc('payment_date')->orderByDesc('id')
+                ->paginate(5, ['*'], 'payments_page', $request->integer('payments_page', 1))
+                ->through(fn (Payment $payment) => [
+                    'id' => $payment->id,
+                    'customer' => $payment->customer?->name,
+                    'date' => Carbon::parse($payment->payment_date)->translatedFormat($dateFormat ?? 'Y-m-d'),
+                    'amount' => (int) $payment->amount,
+                    'method' => $payment->paymentMethod?->name,
+                    'currency' => $payment->currency,
+                ])
+            : null;
     }
 }

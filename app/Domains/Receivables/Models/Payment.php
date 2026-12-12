@@ -281,20 +281,23 @@ class Payment extends Model implements HasMedia
     public function scopeApplyFilters($query, array $filters)
     {
         $clauses = [
-            'search' => fn ($wanted) => $query->whereSearch($wanted),
-            'payment_number' => fn ($wanted) => $query->paymentNumber($wanted),
-            'payment_id' => fn ($wanted) => $query->wherePayment($wanted),
-            'payment_method_id' => fn ($wanted) => $query->paymentMethod($wanted),
-            'customer_id' => fn ($wanted) => $query->whereCustomer($wanted),
+            'search' => 'whereSearch',
+            'payment_number' => 'paymentNumber',
+            'payment_method_id' => 'paymentMethod',
+            'customer_id' => 'whereCustomer',
         ];
 
-        foreach ($clauses as $filter => $clause) {
-            $wanted = $filters[$filter] ?? null;
-
-            if ($wanted) {
-                $clause($wanted);
+        $query->where(function ($matching) use ($filters, $clauses) {
+            foreach ($clauses as $filter => $method) {
+                if ($wanted = $filters[$filter] ?? null) {
+                    $matching->{$method}($wanted);
+                }
             }
-        }
+
+            if ($paymentId = $filters['payment_id'] ?? null) {
+                $matching->orWhere($this->qualifyColumn('id'), $paymentId);
+            }
+        });
 
         $from = $filters['from_date'] ?? null;
         $to = $filters['to_date'] ?? null;
@@ -367,19 +370,14 @@ class Payment extends Model implements HasMedia
      */
     public function scopeWhereOrder($query, $orderByField, $orderBy)
     {
-        SafeOrderBy::apply($query, $orderByField, $orderBy, 'created_at');
-    }
+        $field = match ($orderByField) {
+            'id', 'created_at', 'payment_date', 'payment_number', 'sequence_number', 'amount' => $this->qualifyColumn($orderByField),
+            'name', 'customers.name' => $query->getQuery()->joins ? 'customers.name' : $this->qualifyColumn('created_at'),
+            'payment_mode', 'payment_methods.name' => $query->getQuery()->joins ? 'payment_methods.name' : $this->qualifyColumn('created_at'),
+            default => $this->qualifyColumn('created_at'),
+        };
 
-    /**
-     * Widen a listing to also take in one specific receipt.
-     *
-     * The column is deliberately left unqualified: the listing query joins the
-     * contacts table, so this is the clause that decides whether an id filter
-     * is answerable at all.
-     */
-    public function scopeWherePayment($query, $payment_id)
-    {
-        $query->orWhere('id', $payment_id);
+        SafeOrderBy::apply($query, $field, $orderBy);
     }
 
     /**

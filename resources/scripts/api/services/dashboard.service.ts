@@ -91,6 +91,16 @@ export interface DashboardResponse {
 }
 
 export const dashboardService = {
+  async dueInvoices(page: number): Promise<Pick<DashboardResponse, 'recent_due_invoices' | 'recent_due_invoices_total'>> {
+    const { data } = await client.get(API.DASHBOARD, { params: { section: 'due_invoices', due_page: page } })
+    return data
+  },
+
+  async recentPayments(page: number): Promise<Pick<DashboardResponse, 'recent_payments' | 'recent_payments_total'>> {
+    const { data } = await client.get(API.DASHBOARD, { params: { section: 'recent_payments', payments_page: page } })
+    return data
+  },
+
   async load(params?: DashboardParams): Promise<DashboardResponse> {
     const { data } = await client.get(API.DASHBOARD, { params })
     return data

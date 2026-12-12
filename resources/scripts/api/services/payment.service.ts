@@ -83,7 +83,7 @@ export const paymentService = {
   },
 
   // Payment Methods
-  async listMethods(params?: ListParams): Promise<PaginatedResponse<PaymentMethod>> {
+  async listMethods(params?: ListParams & { view?: 'table' | 'options' }): Promise<PaginatedResponse<PaymentMethod>> {
     const { data } = await client.get(API.PAYMENT_METHODS, { params })
     return data
   },

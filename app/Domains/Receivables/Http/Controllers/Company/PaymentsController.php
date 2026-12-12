@@ -46,17 +46,21 @@ class PaymentsController extends Controller
             ) ?? 'Y-m-d');
         }
 
-        // Customer and method are joined rather than eager loaded: rows are
-        // searched and ordered by the customer name, and each row carries the
-        // method label as payment_mode. The company scope has to precede the
-        // filters, because the payment_id filter widens the query with an OR.
-        $payments = Payment::with($table ? ['customer.currency', 'paymentMethod', 'allocations.invoice'] : ['allocations.invoice'])
+        $relations = $table
+            ? ['customer:id,name,email,currency_id', 'customer.currency', 'allocations:id,payment_id,invoice_id', 'allocations.invoice:id,invoice_number,paid_status']
+            : ['allocations.invoice'];
+
+        $payments = Payment::with($relations)
             ->whereCompany()
             ->join('customers', 'customers.id', '=', 'customer_payments.customer_id')
             ->leftJoin('payment_methods', 'payment_methods.id', '=', 'customer_payments.payment_method_id')
             ->applyFilters($request->all())
-            ->select('customer_payments.*', 'customers.name', 'payment_methods.name as payment_mode')
-            ->latest()
+            ->select($table
+                ? ['customer_payments.id', 'customer_payments.customer_id', 'customer_payments.payment_number', 'customer_payments.unique_hash',
+                    'customer_payments.amount', 'customer_payments.payment_date', 'customers.name', 'payment_methods.name as payment_mode',
+                    'payment_methods.id as method_id']
+                : ['customer_payments.*', 'customers.name', 'payment_methods.name as payment_mode'])
+            ->latest('customer_payments.created_at')
             ->paginateData($request->input('limit', 10));
 
         return PaymentResource::collection($payments)

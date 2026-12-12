@@ -58,7 +58,10 @@ class PaymentResource extends JsonResource
                     ...$payment->customer->only(['id', 'name', 'email']),
                     'currency' => $payment->customer->currency ? new CurrencyResource($payment->customer->currency) : null,
                 ] : null,
-                'payment_method' => $payment->paymentMethod?->only(['id', 'name']),
+                'payment_method' => $payment->method_id === null ? null : [
+                    'id' => $payment->method_id,
+                    'name' => $payment->payment_mode,
+                ],
                 'allocations' => $payment->allocations->map(fn ($allocation) => [
                     ...$allocation->only(['id', 'invoice_id']),
                     'invoice' => $allocation->invoice?->only(['id', 'invoice_number', 'paid_status']),

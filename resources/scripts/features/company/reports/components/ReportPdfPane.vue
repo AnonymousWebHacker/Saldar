@@ -38,6 +38,17 @@ let loadedPath: string | null = null
 // faster than a PDF renders.
 let request = 0
 
+const inFlight = new Map<string, Promise<FetchedDocument>>()
+
+function requestReport(path: string): Promise<FetchedDocument> {
+  const pending = inFlight.get(path)
+  if (pending) return pending
+
+  const response = fetchDocumentBlob(path).finally(() => inFlight.delete(path))
+  inFlight.set(path, response)
+  return response
+}
+
 function release(): void {
   revokePreviewUrl(previewUrl.value)
   previewUrl.value = null
@@ -52,7 +63,7 @@ async function load(path: string): Promise<void> {
   status.value = 'loading'
 
   try {
-    const fetched = await fetchDocumentBlob(path)
+    const fetched = await requestReport(path)
 
     if (ticket !== request) {
       return
@@ -100,7 +111,7 @@ async function view(path?: string | null): Promise<void> {
   }
 
   try {
-    const fetched = await fetchDocumentBlob(target)
+    const fetched = await requestReport(target)
 
     await openDocument(fetched.blob, fetched.filename)
   } catch {
@@ -124,7 +135,10 @@ watch(
   { immediate: true },
 )
 
-onBeforeUnmount(release)
+onBeforeUnmount(() => {
+  request++
+  release()
+})
 
 defineExpose({ view })
 </script>
