@@ -298,7 +298,7 @@ import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import { useModalStore } from '../../../../stores/modal.store'
-import type { Invoice, InvoicePaymentAllocation } from '../../../../types/domain/invoice'
+import type { Invoice, InvoicePaymentAllocation, InvoiceTableRow } from '../../../../types/domain/invoice'
 import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
@@ -371,7 +371,7 @@ const invoiceData = ref<Invoice | null>(null)
 const isMarkAsSent = ref<boolean>(false)
 const isLoading = ref<boolean>(false)
 
-const invoiceList = ref<Invoice[] | null>(null)
+const invoiceList = ref<InvoiceTableRow[] | null>(null)
 const currentPageNumber = ref<number>(1)
 const lastPageNumber = ref<number>(1)
 const listPane = ref<InstanceType<typeof RecordListPane> | null>(null)
@@ -514,7 +514,7 @@ async function loadInvoices(
   }
 
   isLoading.value = true
-  const response = await invoiceStore.fetchInvoices({
+  const response = await invoiceStore.fetchInvoiceTable({
     page: pageNumber,
     ...params,
   } as never).catch(() => null)
@@ -524,10 +524,10 @@ async function loadInvoices(
   if (!response) return
 
   invoiceList.value = invoiceList.value ?? []
-  invoiceList.value = [...invoiceList.value, ...response.data.data]
+  invoiceList.value = [...invoiceList.value, ...response.data]
 
   currentPageNumber.value = pageNumber ?? 1
-  lastPageNumber.value = response.data.meta.last_page
+  lastPageNumber.value = response.meta.last_page
 
   const invoiceFound = invoiceList.value.find(
     (inv) => inv.id === Number(route.params.id),

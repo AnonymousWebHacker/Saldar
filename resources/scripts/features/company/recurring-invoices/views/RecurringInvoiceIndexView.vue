@@ -427,7 +427,7 @@ async function fetchData({
 
   isRequestOngoing.value = true
   const response = await recurringInvoiceStore.fetchRecurringInvoices(
-    data as never,
+    { ...data, view: 'table' } as never,
   )
   isRequestOngoing.value = false
 

@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
@@ -412,8 +413,16 @@ class RecurringInvoice extends Model implements RecurringSchedule
     /**
      * The date format the owning company writes dates in.
      */
+    public function tableDateFormat(): HasOne
+    {
+        return $this->hasOne(CompanySetting::class, 'company_id', 'company_id')
+            ->where('option', 'carbon_date_format');
+    }
+
     private function companyDateFormat()
     {
-        return CompanySetting::getSetting('carbon_date_format', $this->company_id);
+        return $this->relationLoaded('tableDateFormat')
+            ? $this->tableDateFormat?->value
+            : CompanySetting::getSetting('carbon_date_format', $this->company_id);
     }
 }

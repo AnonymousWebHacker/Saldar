@@ -21,7 +21,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * continues with the template half, the same amounts and flags an invoice
  * carries.
  *
- * The related records are each gated behind an existence probe on the relation,
+ * The related records are included when present,
  * including `invoices`, which publishes the documents this schedule has already
  * produced through the invoice resource itself.
  */
@@ -69,35 +69,35 @@ class RecurringInvoiceResource extends JsonResource
             'sales_tax_type' => $recurring->sales_tax_type,
             'sales_tax_address_type' => $recurring->sales_tax_address_type,
             'fields' => $this->when(
-                $recurring->fields()->exists(),
+                $recurring->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($recurring->fields)
             ),
             'items' => $this->when(
-                $recurring->items()->exists(),
+                $recurring->items->isNotEmpty(),
                 fn () => InvoiceItemResource::collection($recurring->items)
             ),
             'customer' => $this->when(
-                $recurring->customer()->exists(),
+                $recurring->customer !== null,
                 fn () => new CustomerResource($recurring->customer)
             ),
             'company' => $this->when(
-                $recurring->company()->exists(),
+                $recurring->company !== null,
                 fn () => new CompanyResource($recurring->company)
             ),
             'invoices' => $this->when(
-                $recurring->invoices()->exists(),
+                $recurring->invoices->isNotEmpty(),
                 fn () => InvoiceResource::collection($recurring->invoices)
             ),
             'taxes' => $this->when(
-                $recurring->taxes()->exists(),
+                $recurring->taxes->isNotEmpty(),
                 fn () => TaxResource::collection($recurring->taxes)
             ),
             'creator' => $this->when(
-                $recurring->creator()->exists(),
+                $recurring->creator !== null,
                 fn () => new UserResource($recurring->creator)
             ),
             'currency' => $this->when(
-                $recurring->currency()->exists(),
+                $recurring->currency !== null,
                 fn () => new CurrencyResource($recurring->currency)
             ),
         ];

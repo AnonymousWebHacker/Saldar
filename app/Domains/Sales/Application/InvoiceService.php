@@ -282,6 +282,8 @@ class InvoiceService implements InvoicePdfDataProvider
         $taxes = collect();
 
         if ($invoice->tax_per_item === 'YES') {
+            $invoice->loadMissing('items.taxes');
+
             foreach ($invoice->items as $item) {
                 foreach ($item->taxes as $appliedTax) {
                     // Rows of one tax type collapse onto the first row seen for
@@ -300,14 +302,14 @@ class InvoiceService implements InvoicePdfDataProvider
             }
         }
 
-        $invoiceTemplate = Invoice::find($invoice->id)->template_name;
+        $invoiceTemplate = $invoice->template_name;
 
         // Cheap either way: relatedInvoice is null for regular invoices and
         // creditNotes is empty for credit notes. Eager-loaded here so the
         // invoice templates can reference the paired document.
-        $invoice->loadMissing(['relatedInvoice', 'creditNotes']);
+        $invoice->loadMissing(['relatedInvoice', 'creditNotes', 'tableSettings']);
 
-        $company = Company::find($invoice->company_id);
+        $company = $invoice->company;
         $language = CompanySetting::getSetting('language', $company->id);
         // Scoped to this document's company: the definitions become column
         // headers on the rendered page, so an unscoped lookup would print one

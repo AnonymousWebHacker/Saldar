@@ -51,6 +51,19 @@ test('the catalog table returns the unit name and leaves details to the item end
         ->assertJsonPath('data.description', $item->description);
 });
 
+test('the invoice item picker keeps the unit and default tax', function () {
+    $item = Item::factory()->create();
+    $tax = Tax::factory()->create(['item_id' => $item->id]);
+
+    getJson('api/v1/items?view=options')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $item->id)
+        ->assertJsonPath('data.0.description', $item->description)
+        ->assertJsonPath('data.0.unit.name', $item->unit->name)
+        ->assertJsonPath('data.0.taxes.0.id', $tax->id)
+        ->assertJsonMissingPath('data.0.company');
+});
+
 test('item metadata only exposes sales tax types', function () {
     $companyId = User::find(1)->companies()->first()->id;
     $salesTaxType = TaxType::factory()->create([

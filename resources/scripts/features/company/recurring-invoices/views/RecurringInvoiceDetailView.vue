@@ -479,6 +479,7 @@ async function loadRecurringInvoices(
 
   isSidebarLoading.value = true
   const response = await recurringInvoiceStore.fetchRecurringInvoices({
+    view: 'table',
     page: pageNumber,
     ...params,
   } as never)

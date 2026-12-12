@@ -69,9 +69,8 @@ const selectedCustomer = computed(() => {
 // Fetch initial customers on setup
 async function fetchInitialCustomers(): Promise<void> {
   try {
-    await customerStore.fetchCustomers({
+    await customerStore.fetchCustomerTable({
       orderByField: '',
-      orderBy: '',
     })
   } finally {
     isLoadingCustomers.value = false
@@ -98,7 +97,7 @@ const debounceSearchCustomer = useDebounceFn(() => {
 
 async function searchCustomer(): Promise<void> {
   try {
-    await customerStore.fetchCustomers({
+    await customerStore.fetchCustomerTable({
       display_name: search.value ?? '',
       page: 1,
     })

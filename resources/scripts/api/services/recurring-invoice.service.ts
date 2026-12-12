@@ -8,6 +8,7 @@ import type {
 } from '@/scripts/types/api'
 
 export interface RecurringInvoiceListParams extends ListParams {
+  view?: 'table'
   status?: string
   customer_id?: number
 }

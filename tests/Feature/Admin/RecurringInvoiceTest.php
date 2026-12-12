@@ -35,6 +35,21 @@ test('get recurring invoices', function () {
         ->assertOk();
 });
 
+test('the recurring table keeps template lines in the detail response', function () {
+    $schedule = RecurringInvoice::factory()->hasItems(1)->create();
+
+    getJson('api/v1/recurring-invoices?view=table&status='.$schedule->status)
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $schedule->id)
+        ->assertJsonPath('data.0.customer.name', $schedule->customer->name)
+        ->assertJsonMissingPath('data.0.items')
+        ->assertJsonMissingPath('data.0.invoices');
+
+    getJson("api/v1/recurring-invoices/{$schedule->id}")
+        ->assertOk()
+        ->assertJsonCount(1, 'data.items');
+});
+
 test('store user using a form request', function () {
     $this->assertActionUsesFormRequest(
         RecurringInvoiceController::class,

@@ -19,6 +19,17 @@ class ItemResource extends JsonResource
      */
     public function toArray($request): array
     {
+        if ($request->attributes->get('item_picker')) {
+            return [
+                'id' => $this->id,
+                'name' => $this->name,
+                'description' => $this->description,
+                'price' => $this->price,
+                'unit' => $this->unit_name === null ? null : ['id' => $this->unit_id, 'name' => $this->unit_name],
+                'taxes' => TaxResource::collection($this->taxes),
+            ];
+        }
+
         if ($request->query('view') === 'table' && $request->attributes->has('item_table_date_format')) {
             return [
                 'id' => $this->id,

@@ -61,7 +61,7 @@ const searchQuery = ref<string>('')
 const itemData = reactive<LineItem>({ ...props.item })
 
 async function searchItems(search: string): Promise<Item[]> {
-  const res = await itemStore.fetchItems({ search })
+  const res = await itemStore.fetchItems({ search, view: 'options' })
   return res.data as unknown as Item[]
 }
 

@@ -9,7 +9,7 @@ import type {
 
 export interface ItemListParams extends ListParams {
   filter?: Record<string, unknown>
-  view?: 'table'
+  view?: 'table' | 'options'
 }
 
 export interface ItemListMeta {

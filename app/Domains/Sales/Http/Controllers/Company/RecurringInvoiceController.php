@@ -6,6 +6,7 @@ use App\Domains\Sales\Application\RecurringInvoiceService;
 use App\Domains\Sales\Http\Requests\RecurringInvoiceActionRequest;
 use App\Domains\Sales\Http\Requests\RecurringInvoiceRequest;
 use App\Domains\Sales\Http\Resources\RecurringInvoiceResource;
+use App\Domains\Sales\Http\Resources\RecurringInvoiceTableResource;
 use App\Domains\Sales\Models\RecurringInvoice;
 use App\Platform\Http\Controller;
 use Illuminate\Http\Request;
@@ -37,13 +38,20 @@ class RecurringInvoiceController extends Controller
 
         $perPage = $request->has('limit') ? $request->input('limit') : 10;
 
-        $schedules = RecurringInvoice::whereCompany()
-            ->applyFilters($request->all())
-            ->paginateData($perPage);
+        $tableView = $request->query('view') === 'table';
+        $query = RecurringInvoice::whereCompany()->applyFilters($request->all());
+
+        if ($tableView) {
+            $query->select(['id', 'company_id', 'customer_id', 'starts_at', 'status', 'frequency', 'total'])
+                ->with(['customer:id,name,contact_name,currency_id', 'customer.currency', 'tableDateFormat']);
+        }
+
+        $schedules = $query->paginateData($perPage);
+        $resource = $tableView ? RecurringInvoiceTableResource::class : RecurringInvoiceResource::class;
 
         $companyTotal = RecurringInvoice::whereCompany()->count();
 
-        return RecurringInvoiceResource::collection($schedules)
+        return $resource::collection($schedules)
             ->additional(['meta' => [
                 'recurring_invoice_total_count' => $companyTotal,
             ]]);
@@ -73,7 +81,10 @@ class RecurringInvoiceController extends Controller
     {
         $this->authorize('view', $recurringInvoice);
 
-        return new RecurringInvoiceResource($recurringInvoice);
+        return new RecurringInvoiceResource($recurringInvoice->load([
+            'tableDateFormat', 'items.taxes.taxType', 'items.taxes.currency',
+            'items.fields.customField', 'taxes.taxType', 'taxes.currency', 'fields.customField',
+        ]));
     }
 
     /**
@@ -94,7 +105,10 @@ class RecurringInvoiceController extends Controller
             customFields: $this->customFields($request),
         );
 
-        return new RecurringInvoiceResource($recurringInvoice);
+        return new RecurringInvoiceResource($recurringInvoice->load([
+            'tableDateFormat', 'items.taxes.taxType', 'items.taxes.currency',
+            'items.fields.customField', 'taxes.taxType', 'taxes.currency', 'fields.customField',
+        ]));
     }
 
     /**

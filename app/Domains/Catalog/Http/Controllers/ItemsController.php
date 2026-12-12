@@ -45,6 +45,8 @@ class ItemsController extends Controller
 
         $filters = $request->all();
         $table = $request->query('view') === 'table';
+        $options = $request->query('view') === 'options';
+        $request->attributes->set('item_picker', $options);
 
         if ($table) {
             $request->attributes->set('item_table_date_format', CompanySetting::getSetting(
@@ -56,7 +58,7 @@ class ItemsController extends Controller
             ->whereCompany()
             // The list can carry a column per printed definition, so the
             // answers are loaded once rather than asked for per row.
-            ->with('fields.customField')
+            ->with($options ? ['taxes.taxType', 'taxes.currency'] : ['fields.customField'])
             ->leftJoin('units', 'items.unit_id', '=', 'units.id')
             ->applyFilters($filters)
             ->select($table
@@ -66,7 +68,7 @@ class ItemsController extends Controller
             ->paginateData($request->input('limit', self::DEFAULT_LIMIT));
 
         return ItemResource::collection($items)->additional([
-            'meta' => $table ? [
+            'meta' => ($table || $options) ? [
                 'item_total_count' => filled($request->input('search'))
                     || $request->input('unit_id') || $request->input('price')
                     || $request->input('item_id') || $request->input('limit') === 'all'
