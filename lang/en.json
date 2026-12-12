@@ -1527,7 +1527,8 @@
     },
     "company_info": {
       "appearance": "Appearance",
-      "appearance_help": "Choose the look of this company workspace. Your light or dark mode preference still applies.",
+      "appearance_style": "Company style",
+      "appearance_help": "This style applies to everyone in this company. Choose your own color mode from the account menu.",
       "appearance_saldar": "Saldar (default)",
       "appearance_classic": "InvoiceShelf classic",
       "catalog_type": "Catalog type",

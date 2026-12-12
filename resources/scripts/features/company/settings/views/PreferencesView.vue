@@ -3,6 +3,8 @@ import { ref, computed, watch, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { required, helpers } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
+import CompanyAppearancePicker from '../components/CompanyAppearancePicker.vue'
+import type { CompanyAppearance } from '@/scripts/types/domain/company'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useCompanyStore } from '../../../../stores/company.store'
 
@@ -12,6 +14,14 @@ const { t } = useI18n()
 
 const isSaving = ref<boolean>(false)
 const isDataSaving = ref<boolean>(false)
+const savedAppearance = computed(() => companyStore.selectedCompany?.appearance ?? 'saldar')
+const appearance = ref<CompanyAppearance>(savedAppearance.value)
+const isSavingAppearance = ref(false)
+
+watch(savedAppearance, (value) => {
+  appearance.value = value
+})
+
 const isFetchingInitialData = ref<boolean>(false)
 
 const settingsForm = reactive({
@@ -156,6 +166,7 @@ async function updatePreferencesData(): Promise<void> {
     settings: { ...settingsForm } as Record<string, string>,
   }
   delete data.settings.link_expiry_days
+  delete data.settings.appearance
 
   if (companyStore.selectedCompanySettings.language !== settingsForm.language) {
     await window.loadLanguage?.(settingsForm.language)
@@ -167,6 +178,23 @@ async function updatePreferencesData(): Promise<void> {
   })
 
   isSaving.value = false
+}
+
+async function saveAppearance(): Promise<void> {
+  if (isSavingAppearance.value || appearance.value === savedAppearance.value) return
+
+  isSavingAppearance.value = true
+
+  try {
+    await companyStore.updateCompanySettings({
+      data: { settings: { appearance: appearance.value } },
+      message: 'settings.preferences.updated_message',
+    })
+  } catch {
+    // The store reports the error. Keep the selection available for retry.
+  } finally {
+    isSavingAppearance.value = false
+  }
 }
 
 async function submitData(): Promise<void> {
@@ -382,5 +410,27 @@ async function submitData(): Promise<void> {
         />
       </div>
     </BaseSettingCard>
+  </form>
+
+  <form class="mt-6" @submit.prevent="saveAppearance">
+    <BaseCard>
+      <h2 class="font-semibold text-section text-heading">
+        {{ $t('settings.company_info.appearance') }}
+      </h2>
+      <CompanyAppearancePicker
+        v-model="appearance"
+        :disabled="isSavingAppearance"
+        class="mt-5"
+      />
+
+      <BaseButton
+        :disabled="isSavingAppearance || appearance === savedAppearance"
+        :loading="isSavingAppearance"
+        type="submit"
+        class="mt-6 max-md:w-full"
+      >
+        {{ $t('settings.company_info.save') }}
+      </BaseButton>
+    </BaseCard>
   </form>
 </template>

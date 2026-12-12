@@ -85,3 +85,21 @@ test('settings that are not a map are refused', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['settings']);
 });
+
+test('company appearance can be saved on its own by someone who manages the company profile', function () {
+    postJson('/api/v1/company/settings', ['settings' => ['appearance' => 'classic']])
+        ->assertForbidden();
+
+    $owner = User::query()->find(1);
+    Sanctum::actingAs($owner, ['*']);
+
+    postJson('/api/v1/company/settings', ['settings' => ['appearance' => 'classic']])
+        ->assertOk()
+        ->assertJson(['success' => true]);
+
+    postJson('/api/v1/company/settings', ['settings' => ['appearance' => 'dark']])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['settings.appearance']);
+
+    expect(CompanySetting::getSetting('appearance', $this->companyId))->toBe('classic');
+});

@@ -12,9 +12,8 @@ use Illuminate\Validation\Rule;
 /**
  * The payload behind writing preferences: one map of option names to values.
  *
- * Values are not constrained, apart from the invoice payment link, which is
- * printed for customers to click and so must be a web address; the currency
- * is guarded by the controller once the books are open. The names are, a
+ * Explicit rules cover the company appearance and invoice payment link.
+ * The currency is guarded by the controller once the books are open. The names are, a
  * little: the mail transport and module settings are refused, because each
  * has an endpoint of its own that validates it.
  */
@@ -47,6 +46,7 @@ class UpdateSettingsRequest extends FormRequest
                     }
                 },
             ],
+            'settings.appearance' => ['sometimes', 'required', Rule::in(['saldar', 'classic'])],
             'settings.'.InvoicePaymentLinks::SETTING => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'settings.'.InvoicePaymentLinks::QR_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
         ];

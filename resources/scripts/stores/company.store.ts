@@ -159,12 +159,21 @@ export const useCompanyStore = defineStore('company', () => {
     message?: string
   }): Promise<void> {
     try {
+      const companyId = selectedCompany.value?.id
       await companyService.updateSettings(params.data)
 
-      Object.assign(
-        selectedCompanySettings.value,
-        params.data.settings
-      )
+      const { appearance } = params.data.settings
+      if (appearance === 'saldar' || appearance === 'classic') {
+        const company = companies.value.find((company) => company.id === companyId)
+        if (company) company.appearance = appearance
+        if (selectedCompany.value && selectedCompany.value.id === companyId) {
+          selectedCompany.value.appearance = appearance
+        }
+      }
+
+      if (selectedCompany.value?.id === companyId) {
+        Object.assign(selectedCompanySettings.value, params.data.settings)
+      }
 
       if (params.message) {
         const notificationStore = useNotificationStore()

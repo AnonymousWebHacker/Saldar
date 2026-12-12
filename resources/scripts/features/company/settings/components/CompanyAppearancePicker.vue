@@ -2,14 +2,16 @@
 import { useId } from 'vue'
 import type { CompanyAppearance } from '@/scripts/types/domain/company'
 
+defineProps<{ disabled?: boolean }>()
+
 const model = defineModel<CompanyAppearance>({ required: true })
 const name = useId()
 const appearances: CompanyAppearance[] = ['saldar', 'classic']
 </script>
 
 <template>
-  <fieldset class="min-w-0" :aria-describedby="`${name}-help`">
-    <legend class="text-sm font-semibold text-heading">{{ $t('settings.company_info.appearance') }}</legend>
+  <fieldset class="min-w-0" :disabled="disabled" :aria-describedby="`${name}-help`">
+    <legend class="text-sm font-semibold text-heading">{{ $t('settings.company_info.appearance_style') }}</legend>
     <p :id="`${name}-help`" class="mt-1 text-sm text-muted">{{ $t('settings.company_info.appearance_help') }}</p>
 
     <div class="mt-3 grid gap-3 sm:grid-cols-2">
