@@ -99,6 +99,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   const recentDueInvoices = ref<DueInvoice[]>([])
   const recentPayments = ref<DashboardResponse['recent_payments']>([])
+  const recentDueInvoicesTotal = ref(0)
+  const recentPaymentsTotal = ref(0)
   const recentEstimates = ref<RecentEstimate[]>([])
 
   const isDashboardDataLoaded = ref<boolean>(false)
@@ -160,6 +162,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
       // Table Data
       recentDueInvoices.value = (response.recent_due_invoices ?? []) as unknown as DueInvoice[]
       recentPayments.value = response.recent_payments ?? []
+      recentDueInvoicesTotal.value = response.recent_due_invoices_total ?? 0
+      recentPaymentsTotal.value = response.recent_payments_total ?? 0
       recentEstimates.value = (response.recent_estimates ?? []) as unknown as RecentEstimate[]
 
       isDashboardDataLoaded.value = true
@@ -191,6 +195,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
     totalNetIncome,
     recentDueInvoices,
     recentEstimates,
+    recentDueInvoicesTotal,
+    recentPaymentsTotal,
     recentPayments,
     isDashboardDataLoaded,
     loadError,

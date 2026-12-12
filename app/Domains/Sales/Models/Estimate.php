@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
@@ -191,6 +192,12 @@ class Estimate extends Model implements HasMedia
         return url($path);
     }
 
+    public function tableDateFormat(): HasOne
+    {
+        return $this->hasOne(CompanySetting::class, 'company_id', 'company_id')
+            ->where('option', 'carbon_date_format');
+    }
+
     /**
      * Expiry written in the company's configured date format and in the
      * language the application is running in.
@@ -199,7 +206,9 @@ class Estimate extends Model implements HasMedia
      */
     public function getFormattedExpiryDateAttribute($value)
     {
-        $format = CompanySetting::getSetting('carbon_date_format', $this->company_id);
+        $format = $this->relationLoaded('tableDateFormat')
+            ? $this->tableDateFormat?->value
+            : CompanySetting::getSetting('carbon_date_format', $this->company_id);
 
         return Carbon::parse($this->expiry_date)->translatedFormat($format);
     }
@@ -211,7 +220,9 @@ class Estimate extends Model implements HasMedia
      */
     public function getFormattedEstimateDateAttribute($value)
     {
-        $format = CompanySetting::getSetting('carbon_date_format', $this->company_id);
+        $format = $this->relationLoaded('tableDateFormat')
+            ? $this->tableDateFormat?->value
+            : CompanySetting::getSetting('carbon_date_format', $this->company_id);
 
         return Carbon::parse($this->estimate_date)->translatedFormat($format);
     }

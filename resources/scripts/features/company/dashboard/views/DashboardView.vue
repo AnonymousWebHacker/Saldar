@@ -162,7 +162,7 @@ onMounted(() => {
           <p v-if="periodSummary" class="text-xs text-muted">{{ $t('dashboard.activity.customer_period', { period: periodSummary }) }}</p>
         </section>
         <PayablesCard v-if="userStore.hasAbilities('view-bill')" />
-        <DashboardTable />
+        <DashboardTable v-if="dashboardStore.isDashboardDataLoaded" />
 
         <section
           v-if="dashboardStore.upcomingRecurring?.length && userStore.hasAbilities('view-recurring-invoice')"

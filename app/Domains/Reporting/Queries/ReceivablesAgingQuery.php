@@ -32,27 +32,20 @@ class ReceivablesAgingQuery
         $todayDate = $today->toDateString();
         $soonDate = $today->copy()->addDays(self::DUE_SOON_DAYS)->toDateString();
 
-        $overdue = $this->receivables($companyId)->where('due_date', '<', $todayDate);
-
-        $dueSoon = $this->receivables($companyId)
-            ->where('due_date', '>=', $todayDate)
-            ->where('due_date', '<=', $soonDate);
-
-        $dueLater = $this->receivables($companyId)->where(function (Builder $query) use ($soonDate) {
-            $query->whereNull('due_date')->orWhere('due_date', '>', $soonDate);
-        });
-
-        $overdueAmount = (int) $overdue->clone()->sum('base_due_amount');
-        $dueSoonAmount = (int) $dueSoon->sum('base_due_amount');
-        $dueLaterAmount = (int) $dueLater->sum('base_due_amount');
+        $totals = $this->receivables($companyId)
+            ->selectRaw('COUNT(*) as outstanding_count, SUM(base_due_amount) as outstanding')
+            ->selectRaw('SUM(CASE WHEN due_date < ? THEN base_due_amount ELSE 0 END) as overdue', [$todayDate])
+            ->selectRaw('COUNT(CASE WHEN due_date < ? THEN 1 END) as overdue_count', [$todayDate])
+            ->selectRaw('SUM(CASE WHEN due_date BETWEEN ? AND ? THEN base_due_amount ELSE 0 END) as due_soon', [$todayDate, $soonDate])
+            ->toBase()->first();
 
         return [
-            'outstanding' => $overdueAmount + $dueSoonAmount + $dueLaterAmount,
-            'outstanding_count' => $this->receivables($companyId)->count(),
-            'overdue' => $overdueAmount,
-            'overdue_count' => $overdue->count(),
-            'due_soon' => $dueSoonAmount,
-            'due_later' => $dueLaterAmount,
+            'outstanding' => (int) $totals->outstanding,
+            'outstanding_count' => (int) $totals->outstanding_count,
+            'overdue' => (int) $totals->overdue,
+            'overdue_count' => (int) $totals->overdue_count,
+            'due_soon' => (int) $totals->due_soon,
+            'due_later' => (int) $totals->outstanding - (int) $totals->overdue - (int) $totals->due_soon,
         ];
     }
 

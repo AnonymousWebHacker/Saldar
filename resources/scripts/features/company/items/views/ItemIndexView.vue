@@ -136,8 +136,6 @@ debouncedWatch(
   { debounce: 500 }
 )
 
-itemStore.fetchItemUnits({ limit: 'all' })
-
 onUnmounted(() => {
   if (itemStore.selectAllField) {
     itemStore.selectAllItems()
@@ -157,6 +155,10 @@ function hasAbilities(): boolean {
 function toggleFilter(): void {
   if (showFilters.value) {
     clearFilter()
+  } else {
+    void itemStore.fetchItemUnits({ limit: 'all' }).catch(() => {
+      // The store reports API failures.
+    })
   }
   showFilters.value = !showFilters.value
 }
@@ -185,7 +187,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   }
 
   isFetchingInitialData.value = true
-  const response = await itemStore.fetchItems(data)
+  const response = await itemStore.fetchItems({ ...data, view: 'table' })
   isFetchingInitialData.value = false
 
   return {
@@ -369,7 +371,7 @@ function removeMultipleItems(): void {
 
         <template #cell-unit_name="{ row }">
           <span>
-            {{ row.data.unit ? row.data.unit.name : '-' }}
+            {{ row.data.unit_name || '-' }}
           </span>
         </template>
 

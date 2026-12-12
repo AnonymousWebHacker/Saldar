@@ -2,6 +2,7 @@
 
 namespace App\Domains\Catalog\Http\Controllers;
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Catalog\Application\ItemService;
 use App\Domains\Catalog\Http\Requests\DeleteItemsRequest;
 use App\Domains\Catalog\Http\Requests\ItemsRequest;
@@ -43,6 +44,13 @@ class ItemsController extends Controller
         $this->authorize('viewAny', Item::class);
 
         $filters = $request->all();
+        $table = $request->query('view') === 'table';
+
+        if ($table) {
+            $request->attributes->set('item_table_date_format', CompanySetting::getSetting(
+                'carbon_date_format', $request->header('company')
+            ));
+        }
 
         $items = Item::query()
             ->whereCompany()
@@ -51,12 +59,20 @@ class ItemsController extends Controller
             ->with('fields.customField')
             ->leftJoin('units', 'items.unit_id', '=', 'units.id')
             ->applyFilters($filters)
-            ->select(['items.*', 'units.name as unit_name'])
-            ->latest()
+            ->select($table
+                ? ['items.id', 'items.name', 'items.price', 'items.created_at as created_at', 'units.name as unit_name']
+                : ['items.*', 'units.name as unit_name'])
+            ->latest('items.created_at')
             ->paginateData($request->input('limit', self::DEFAULT_LIMIT));
 
         return ItemResource::collection($items)->additional([
-            'meta' => $this->listingMeta(),
+            'meta' => $table ? [
+                'item_total_count' => filled($request->input('search'))
+                    || $request->input('unit_id') || $request->input('price')
+                    || $request->input('item_id') || $request->input('limit') === 'all'
+                    ? Item::query()->whereCompany()->count()
+                    : $items->total(),
+            ] : $this->listingMeta(),
         ]);
     }
 

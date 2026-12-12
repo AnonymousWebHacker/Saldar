@@ -150,25 +150,25 @@ async function addItemUnit(): Promise<void> {
 async function loadData(): Promise<void> {
   isFetchingInitialData.value = true
 
-  await itemStore.fetchItemUnits({ limit: 'all' })
-  if (userStore.hasAbilities(ABILITIES.VIEW_TAX_TYPE)) {
-    await fetchTaxTypes()
-  }
+  try {
+    await Promise.all([
+      itemStore.fetchItemUnits({ limit: 'all' }),
+      userStore.hasAbilities(ABILITIES.VIEW_TAX_TYPE) ? fetchTaxTypes() : undefined,
+      isEdit.value ? itemStore.fetchItem(Number(route.params.id)) : undefined,
+    ])
 
-  if (isEdit.value) {
-    const id = Number(route.params.id)
-    await itemStore.fetchItem(id)
-    const itemFlagged =
-      itemStore.currentItem.tax_per_item === 1 ||
-      itemStore.currentItem.tax_per_item === '1' ||
-      itemStore.currentItem.tax_per_item === true
-
-    if (itemFlagged) {
+    if (
+      isEdit.value && (
+        itemStore.currentItem.tax_per_item === 1 ||
+        itemStore.currentItem.tax_per_item === '1' ||
+        itemStore.currentItem.tax_per_item === true
+      )
+    ) {
       taxPerItem.value = 'YES'
     }
+  } finally {
+    isFetchingInitialData.value = false
   }
-
-  isFetchingInitialData.value = false
 }
 
 async function submitItem(): Promise<void> {

@@ -9,6 +9,7 @@ import type {
 
 export interface ItemListParams extends ListParams {
   filter?: Record<string, unknown>
+  view?: 'table'
 }
 
 export interface ItemListMeta {
@@ -64,7 +65,7 @@ export const itemService = {
   },
 
   // Units
-  async listUnits(params?: ListParams): Promise<ApiResponse<Unit[]>> {
+  async listUnits(params?: ListParams & { view?: 'options' }): Promise<ApiResponse<Unit[]>> {
     const { data } = await client.get(API.UNITS, { params })
     return data
   },

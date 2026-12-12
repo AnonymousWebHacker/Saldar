@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { dashboardService } from '@/scripts/api/services/dashboard.service'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { useUserStore } from '../../../../stores/user.store'
+import { useDashboardStore } from '../store'
 import InvoiceDropdown from '@/scripts/features/company/invoices/components/InvoiceDropdown.vue'
 
 import type { ColumnDef } from '@/scripts/components/table/DataTable.vue'
@@ -21,6 +22,7 @@ const ABILITIES = {
   CREATE_ESTIMATE: 'create-estimate',
 } as const
 
+const dashboardStore = useDashboardStore()
 const companyStore = useCompanyStore()
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -67,15 +69,25 @@ function tablePage<T>(data: T[], totalCount: number, page: number) {
   return { data, pagination: { currentPage: page, totalPages: Math.ceil(totalCount / 5), totalCount, count: data.length, limit: 5 } }
 }
 
-async function loadDueInvoices({ page }: { page: number }) {
-  const result = await dashboardService.load({ due_page: page })
-  return tablePage(result.recent_due_invoices, result.recent_due_invoices_total, page)
-}
+const loadDueInvoices = computed(() => {
+  const firstPage = tablePage(dashboardStore.recentDueInvoices, dashboardStore.recentDueInvoicesTotal, 1)
+  return async ({ page }: { page: number }) => {
+    if (page === 1) return firstPage
 
-async function loadRecentPayments({ page }: { page: number }) {
-  const result = await dashboardService.load({ payments_page: page })
-  return tablePage(result.recent_payments, result.recent_payments_total, page)
-}
+    const result = await dashboardService.load({ due_page: page })
+    return tablePage(result.recent_due_invoices, result.recent_due_invoices_total, page)
+  }
+})
+
+const loadRecentPayments = computed(() => {
+  const firstPage = tablePage(dashboardStore.recentPayments, dashboardStore.recentPaymentsTotal, 1)
+  return async ({ page }: { page: number }) => {
+    if (page === 1) return firstPage
+
+    const result = await dashboardService.load({ payments_page: page })
+    return tablePage(result.recent_payments, result.recent_payments_total, page)
+  }
+})
 
 function invoiceLink(row: { id?: number | string }): string {
   return `/admin/invoices/${row.id}/view`

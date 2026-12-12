@@ -40,7 +40,9 @@ class DashboardController extends Controller
         $this->authorize('view dashboard', Company::find($companyId));
 
         // The money chart: the fiscal year by default, or the range asked for
-        $period = $request->reportingPeriod(CompanySetting::getSetting('fiscal_year', $companyId));
+        $settings = CompanySetting::getSettings(['fiscal_year', 'carbon_date_format'], $companyId);
+        $period = $request->reportingPeriod($settings->get('fiscal_year'));
+        $dateFormat = $settings->get('carbon_date_format');
         $cashflow = $cashflowQuery->series($period, hourlyTimezone: $request->validated('hourly_timezone'));
 
         $chartData = [
@@ -96,7 +98,7 @@ class DashboardController extends Controller
                 ->map(fn (RecurringInvoice $invoice) => [
                     'id' => $invoice->id,
                     'customer' => $invoice->customer?->name,
-                    'date' => $invoice->formattedNextInvoiceAt,
+                    'date' => Carbon::parse($invoice->next_invoice_at)->translatedFormat($dateFormat),
                     'amount' => (int) $invoice->total,
                     'currency' => $invoice->currency,
                 ])
@@ -108,16 +110,12 @@ class DashboardController extends Controller
         // out. The outstanding sum below keeps them too, which is a quirk
         // rather than a decision — a credit note's due amount is always zero,
         // so it adds nothing, and the sum has always been taken over the lot.
-        $invoiceCount = Invoice::query()
-            ->whereCompany()
-            ->where('type', Invoice::TYPE_INVOICE)
-            ->count();
+        $invoiceTotals = Invoice::query()->whereCompany()
+            ->selectRaw('COUNT(CASE WHEN type = ? THEN 1 END) as invoice_count', [Invoice::TYPE_INVOICE])
+            ->selectRaw('COALESCE(SUM(base_due_amount), 0) as amount_due')
+            ->toBase()->first();
 
         $estimateCount = Estimate::query()->whereCompany()->count();
-
-        $amountDue = Invoice::query()
-            ->whereCompany()
-            ->sum('base_due_amount');
 
         // Raw models rather than InvoiceResource: each loaded relation is
         // serialized with the full $appends set, so a column-limited
@@ -126,17 +124,25 @@ class DashboardController extends Controller
         // appends per credit note for nothing. Neither list needs the relation
         // anyway — credited_status is a resource-level field, and a fully
         // credited invoice has no due amount left, so it never reaches here.
-        $recentDueInvoices = $canViewInvoices ? Invoice::with('customer')
+        $recentDueInvoices = $canViewInvoices ? Invoice::with(['customer.media', 'customer.tableDateFormat', 'currency', 'tableSettings'])
             ->whereCompany()->where('base_due_amount', '>', 0)
             ->latest()->orderByDesc('id')
             ->paginate(5, ['*'], 'due_page', $request->integer('due_page', 1))
+            ->through(fn (Invoice $invoice) => $invoice->makeHidden(['currency', 'tableSettings']))
             : null;
 
-        $recentEstimates = Estimate::with('customer')
-            ->whereCompany()
-            ->take(5)
-            ->latest()
-            ->get();
+        $recentEstimates = BouncerFacade::can('view-estimate', Estimate::class)
+            ? Estimate::with(['customer.media', 'customer.tableDateFormat', 'tableDateFormat'])
+                ->whereCompany()
+                ->take(5)
+                ->latest()
+                ->get()
+                ->makeHidden('tableDateFormat')
+            : [];
+
+        foreach (collect($recentDueInvoices?->items())->concat($recentEstimates) as $document) {
+            $document->customer?->makeHidden(['media', 'tableDateFormat']);
+        }
 
         $recentPayments = BouncerFacade::can('view-payment', Payment::class)
             ? Payment::query()->whereCompany()
@@ -146,7 +152,7 @@ class DashboardController extends Controller
                 ->through(fn (Payment $payment) => [
                     'id' => $payment->id,
                     'customer' => $payment->customer?->name,
-                    'date' => $payment->formattedPaymentDate,
+                    'date' => Carbon::parse($payment->payment_date)->translatedFormat($dateFormat),
                     'amount' => (int) $payment->amount,
                     'method' => $payment->paymentMethod?->name,
                     'currency' => $payment->currency,
@@ -158,21 +164,21 @@ class DashboardController extends Controller
         // the money figures are not gated at all: holding the dashboard
         // ability is enough to see company revenue.
         return response()->json([
-            'total_amount_due' => $amountDue,
+            'total_amount_due' => $invoiceTotals->amount_due,
             'receivables' => $receivables->summary($companyId, Carbon::now()),
             'total_customer_count' => $customerCount,
             'customer_activity' => $customerActivity,
             'billed_items' => $billedBreakdown,
             'other_billed_items' => $otherItems->isEmpty() ? null : (int) $otherItems->sum('total_amount'),
             'upcoming_recurring' => $upcomingRecurring,
-            'total_invoice_count' => $invoiceCount,
+            'total_invoice_count' => (int) $invoiceTotals->invoice_count,
             'total_estimate_count' => $estimateCount,
 
             'recent_due_invoices' => $recentDueInvoices?->items() ?? [],
             'recent_due_invoices_total' => $recentDueInvoices?->total() ?? 0,
             'recent_payments' => $recentPayments?->items() ?? [],
             'recent_payments_total' => $recentPayments?->total() ?? 0,
-            'recent_estimates' => BouncerFacade::can('view-estimate', Estimate::class) ? $recentEstimates : [],
+            'recent_estimates' => $recentEstimates,
 
             'chart_data' => $chartData,
 

@@ -33,6 +33,24 @@ test('get items', function () {
     $response->assertOk();
 });
 
+test('the catalog table returns the unit name and leaves details to the item endpoint', function () {
+    $item = Item::factory()->create(['name' => 'Pilates']);
+    Item::factory()->create(['name' => 'Training']);
+
+    getJson('api/v1/items?view=table&search=Pilates&orderByField=created_at')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $item->id)
+        ->assertJsonPath('data.0.unit_name', $item->unit->name)
+        ->assertJsonMissingPath('data.0.company')
+        ->assertJsonPath('meta.item_total_count', 2);
+
+    getJson("api/v1/items/{$item->id}")
+        ->assertOk()
+        ->assertJsonPath('data.unit.name', $item->unit->name)
+        ->assertJsonPath('data.description', $item->description);
+});
+
 test('item metadata only exposes sales tax types', function () {
     $companyId = User::find(1)->companies()->first()->id;
     $salesTaxType = TaxType::factory()->create([

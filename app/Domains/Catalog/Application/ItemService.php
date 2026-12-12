@@ -33,7 +33,7 @@ class ItemService
             $this->customFieldValueWriter->attach($item, $customFields);
         }
 
-        return Item::query()->with(['taxes', 'fields'])->findOrFail($item->getKey());
+        return Item::query()->with(['taxes.taxType', 'taxes.currency', 'fields'])->findOrFail($item->getKey());
     }
 
     /**
@@ -51,6 +51,6 @@ class ItemService
             $this->customFieldValueWriter->update($item, $customFields);
         }
 
-        return Item::query()->with(['taxes', 'fields'])->findOrFail($item->getKey());
+        return Item::query()->with(['taxes.taxType', 'taxes.currency', 'fields'])->findOrFail($item->getKey());
     }
 }

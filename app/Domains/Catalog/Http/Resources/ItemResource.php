@@ -6,18 +6,10 @@ use App\Domains\Accounts\Http\Resources\CompanyResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
 use App\Domains\Taxation\Http\Resources\TaxResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * The admin payload for a catalogue item.
- *
- * Each nested block is emitted only when its relation actually resolves, so
- * consumers must treat all four as optional: an item with no taxes carries no
- * `taxes` key at all rather than an empty list, and the same goes for an item
- * without a unit. The presence test asks the database directly, which costs
- * one existence query per relation per serialised row.
- */
 class ItemResource extends JsonResource
 {
     /**
@@ -27,6 +19,19 @@ class ItemResource extends JsonResource
      */
     public function toArray($request): array
     {
+        if ($request->query('view') === 'table' && $request->attributes->has('item_table_date_format')) {
+            return [
+                'id' => $this->id,
+                'name' => $this->name,
+                'price' => $this->price,
+                'unit_name' => $this->unit_name,
+                'created_at' => $this->created_at,
+                'formatted_created_at' => Carbon::parse($this->created_at)
+                    ->translatedFormat($request->attributes->get('item_table_date_format')),
+                'fields' => CustomFieldValueResource::collection($this->whenLoaded('fields')),
+            ];
+        }
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -44,19 +49,19 @@ class ItemResource extends JsonResource
             // the database per row would undo that.
             'fields' => CustomFieldValueResource::collection($this->whenLoaded('fields')),
             'unit' => $this->when(
-                $this->unit()->exists(),
+                $this->unit !== null,
                 fn () => new UnitResource($this->unit)
             ),
             'company' => $this->when(
-                $this->company()->exists(),
+                $this->company !== null,
                 fn () => new CompanyResource($this->company)
             ),
             'taxes' => $this->when(
-                $this->taxes()->exists(),
+                $this->taxes->isNotEmpty(),
                 fn () => TaxResource::collection($this->taxes)
             ),
             'currency' => $this->when(
-                $this->currency()->exists(),
+                $this->currency !== null,
                 fn () => new CurrencyResource($this->currency)
             ),
         ];
