@@ -12,6 +12,7 @@ import {
 } from '@/scripts/utils/error-handling'
 import AdminBackupModal from '@/scripts/features/admin/components/settings/AdminBackupModal.vue'
 
+import ActiveDatabaseCard from '@/scripts/features/admin/components/settings/ActiveDatabaseCard.vue'
 import DatabaseMigrationCard from '@/scripts/features/admin/components/settings/DatabaseMigrationCard.vue'
 
 interface TableColumn {
@@ -332,5 +333,6 @@ function showApiError(error: unknown): void {
     </BaseTable>
   </BaseSettingCard>
 
+  <ActiveDatabaseCard />
   <DatabaseMigrationCard />
 </template>

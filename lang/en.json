@@ -1,4 +1,11 @@
 {
+  "active_database": {
+    "title": "Database in use",
+    "driver": "Engine",
+    "version": "Version",
+    "file": "SQLite file",
+    "error": "Could not load the active database details."
+  },
   "database_migration": {
     "password": "Password",
     "username": "Username",

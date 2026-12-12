@@ -1,4 +1,11 @@
 {
+  "active_database": {
+    "title": "Base de datos en uso",
+    "driver": "Motor",
+    "version": "Versión",
+    "file": "Archivo SQLite",
+    "error": "No se pudo consultar la conexión activa."
+  },
   "database_migration": {
     "password": "Contraseña",
     "username": "Usuario",

@@ -15,7 +15,7 @@ class AdminDashboardController extends Controller
     {
         $version = preg_replace('~[\r\n]+~', '', File::get(base_path('version.md')));
 
-        $dbDriver = config('database.default');
+        $dbDriver = DB::connection()->getDriverName();
         $dbVersion = $this->getDatabaseVersion($dbDriver);
 
         return response()->json([
@@ -29,6 +29,22 @@ class AdminDashboardController extends Controller
                 'companies' => Company::count(),
                 'users' => User::count(),
             ],
+        ]);
+    }
+
+    public function database(): JsonResponse
+    {
+        $connection = DB::connection();
+        $driver = $connection->getDriverName();
+        $name = $connection->getDatabaseName();
+
+        return response()->json([
+            'driver' => $driver,
+            'version' => $this->getDatabaseVersion($driver),
+            'database' => $driver === 'sqlite' ? basename($name) : $name,
+            'host' => $driver === 'sqlite' ? null : $connection->getConfig('host'),
+            'port' => $driver === 'sqlite' ? null : $connection->getConfig('port'),
+            'username' => $driver === 'sqlite' ? null : $connection->getConfig('username'),
         ]);
     }
 
