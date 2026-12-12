@@ -157,8 +157,8 @@ export const invoiceService = {
     return data
   },
 
-  async getTemplates(): Promise<InvoiceTemplatesResponse> {
-    const { data } = await client.get(API.INVOICE_TEMPLATES)
+  async getTemplates(previews = true): Promise<InvoiceTemplatesResponse> {
+    const { data } = await client.get(API.INVOICE_TEMPLATES, { params: { previews: previews ? 1 : 0 } })
     return data
   },
 }

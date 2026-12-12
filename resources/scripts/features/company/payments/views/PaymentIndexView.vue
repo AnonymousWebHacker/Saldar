@@ -192,7 +192,7 @@
         <template #cell-amount="{ row }">
           <BaseFormatMoney
             :amount="row.data.amount"
-            :currency="row.data.customer.currency"
+            :currency="row.data.customer?.currency"
           />
         </template>
 
@@ -396,7 +396,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   }
 
   isFetchingInitialData.value = true
-  const response = await paymentStore.fetchPayments(data)
+  const response = await paymentStore.fetchPayments({ ...data, view: 'table' })
   isFetchingInitialData.value = false
 
   return {

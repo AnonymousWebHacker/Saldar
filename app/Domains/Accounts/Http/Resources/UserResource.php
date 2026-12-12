@@ -4,6 +4,7 @@ namespace App\Domains\Accounts\Http\Resources;
 
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +26,14 @@ class UserResource extends JsonResource
     public function toArray($request): array
     {
         $user = $this->resource;
+
+        if (($format = $request->attributes->get('table_date_format')) !== null) {
+            return [
+                ...$user->only(['id', 'name', 'email', 'role']),
+                'formatted_created_at' => Carbon::parse($user->created_at)->format($format),
+                'roles' => $user->roles,
+            ];
+        }
 
         return [
             'id' => $user->id,

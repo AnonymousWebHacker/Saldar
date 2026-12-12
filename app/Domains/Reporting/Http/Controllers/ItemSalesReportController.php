@@ -12,6 +12,7 @@ use App\Platform\Pdf\Rendering\PdfPageSetup;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Silber\Bouncer\BouncerFacade;
 
@@ -35,7 +36,8 @@ class ItemSalesReportController extends Controller
     {
         $company = $this->reportedCompany($hash);
 
-        App::setLocale(CompanySetting::getSetting('language', $company->id));
+        $settings = CompanySetting::getSettings(['language', 'carbon_date_format', 'currency'], $company->id);
+        App::setLocale($settings->get('language', config('app.locale')));
 
         $window = $request->only(['from_date', 'to_date']);
 
@@ -48,7 +50,7 @@ class ItemSalesReportController extends Controller
         view()->share([
             'items' => $items,
             'totalAmount' => $items->sum('total_amount'),
-        ] + $this->pageChrome($request, $company));
+        ] + $this->pageChrome($request, $company, $settings));
 
         return $this->emit($request, 'sales-items');
     }
@@ -83,12 +85,12 @@ class ItemSalesReportController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function pageChrome(Request $request, Company $company): array
+    private function pageChrome(Request $request, Company $company, Collection $settings): array
     {
-        $pattern = CompanySetting::getSetting('carbon_date_format', $company->id);
+        $pattern = $settings->get('carbon_date_format', 'Y-m-d');
         $opened = Carbon::createFromFormat('Y-m-d', $request->from_date)->translatedFormat($pattern);
         $closed = Carbon::createFromFormat('Y-m-d', $request->to_date)->translatedFormat($pattern);
-        $currencyId = CompanySetting::getSetting('currency', $company->id);
+        $currencyId = $settings->get('currency');
         $currency = Currency::findOrFail($currencyId);
 
         return [
@@ -108,19 +110,17 @@ class ItemSalesReportController extends Controller
      * name dropped into storage/app/templates/pdf/reports/, which the resolver
      * prefers over the built-in one.
      *
-     * The document is built before the preview branch is taken and not after:
-     * a preview costs a full render it never uses, which is wasteful but is
-     * also what the templates have always been exercised through.
+     * HTML previews bypass the PDF driver.
      */
     private function emit(Request $request, string $design)
     {
         $design = PdfTemplateUtils::resolveView('reports', $design);
 
-        $document = Pdf::loadView($design, [], PdfPageSetup::forReports());
-
         if ($request->exists('preview')) {
             return view($design);
         }
+
+        $document = Pdf::loadView($design, [], PdfPageSetup::forReports());
 
         return $request->exists('download') ? $document->download() : $document->stream();
     }

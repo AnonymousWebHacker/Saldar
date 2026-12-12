@@ -21,7 +21,7 @@ class InvoiceTemplatesController extends Controller
         $this->authorize('viewAny', Invoice::class);
 
         return response()->json([
-            'invoiceTemplates' => PdfTemplateUtils::getFormattedTemplates('invoice'),
+            'invoiceTemplates' => PdfTemplateUtils::getFormattedTemplates('invoice', $request->boolean('previews', true) ? 'base64' : ''),
         ]);
     }
 }

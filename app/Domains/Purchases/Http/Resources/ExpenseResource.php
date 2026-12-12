@@ -9,6 +9,7 @@ use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
 use App\Domains\Receivables\Http\Resources\PaymentMethodResource;
 use App\Domains\Taxation\Http\Resources\TaxResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -45,6 +46,16 @@ class ExpenseResource extends JsonResource
     public function toArray($request): array
     {
         $expense = $this->resource;
+
+        if (($format = $request->attributes->get('table_date_format')) !== null) {
+            return [
+                ...$expense->only(['id', 'expense_number', 'amount', 'notes']),
+                'formatted_expense_date' => Carbon::parse($expense->expense_date)->translatedFormat($format),
+                'expense_category' => $expense->category?->only(['id', 'name']),
+                'customer' => $expense->customer?->only(['id', 'name']),
+                'currency' => $expense->currency ? new CurrencyResource($expense->currency) : null,
+            ];
+        }
 
         return [
             'id' => $expense->id,

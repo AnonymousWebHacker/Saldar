@@ -9,6 +9,7 @@ import type {
 } from '@/scripts/types/api'
 
 export interface PaymentListParams extends ListParams {
+  view?: 'table'
   customer_id?: number
   from_date?: string
   to_date?: string

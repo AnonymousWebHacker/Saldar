@@ -456,8 +456,8 @@ export const useInvoiceStore = defineStore('invoice', {
       return response
     },
 
-    async fetchInvoiceTemplates(): Promise<{ data: { invoiceTemplates: InvoiceTemplate[] } }> {
-      const response = await invoiceService.getTemplates()
+    async fetchInvoiceTemplates(previews = true): Promise<{ data: { invoiceTemplates: InvoiceTemplate[] } }> {
+      const response = await invoiceService.getTemplates(previews)
       this.templates = response.invoiceTemplates
       return { data: response }
     },
@@ -555,17 +555,15 @@ export const useInvoiceStore = defineStore('invoice', {
       }
 
       try {
-        const [, , templatesRes, nextNumRes] = await Promise.all([
-          Promise.resolve(), // placeholder for items fetch
-          this.resetSelectedNote(),
-          this.fetchInvoiceTemplates(),
-          this.getNextNumber(),
-          Promise.resolve(), // placeholder for tax types fetch
+        if (!isEdit) this.resetSelectedNote()
+        const [templatesRes, nextNumRes] = await Promise.all([
+          this.fetchInvoiceTemplates(false),
+          isEdit ? null : this.getNextNumber(),
           ...editActions,
         ])
 
         if (!isEdit) {
-          if (nextNumRes?.data?.nextNumber) {
+          if (nextNumRes?.data?.nextNumber && !this.newInvoice.invoice_number) {
             this.newInvoice.invoice_number = nextNumRes.data.nextNumber
           }
 

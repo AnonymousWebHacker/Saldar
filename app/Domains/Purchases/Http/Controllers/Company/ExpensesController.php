@@ -2,6 +2,7 @@
 
 namespace App\Domains\Purchases\Http\Controllers\Company;
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Purchases\Application\ExpenseService;
 use App\Domains\Purchases\Contracts\ExpenseReceiptManager;
 use App\Domains\Purchases\Data\PendingExpenseReceipt;
@@ -29,11 +30,18 @@ class ExpensesController extends Controller
     {
         $this->authorize('viewAny', Expense::class);
 
+        $table = $request->query('view') === 'table';
+        if ($table) {
+            $request->attributes->set('table_date_format', CompanySetting::getSetting(
+                'carbon_date_format', (int) $request->header('company'),
+            ) ?? 'Y-m-d');
+        }
+
         $filters = $request->all();
         $columns = ['expenses.*', 'expense_categories.name', 'customers.name as user_name'];
 
         $expenses = Expense::query()
-            ->with(['category', 'creator', 'fields'])
+            ->with($table ? ['category', 'customer', 'currency'] : ['category', 'creator', 'fields'])
             ->whereCompany()
             ->leftJoin('customers', 'expenses.customer_id', '=', 'customers.id')
             ->join('expense_categories', 'expenses.expense_category_id', '=', 'expense_categories.id')

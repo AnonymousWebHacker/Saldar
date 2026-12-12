@@ -6,6 +6,7 @@ use App\Domains\Accounts\Application\MemberService;
 use App\Domains\Accounts\Http\Requests\DeleteMemberRequest;
 use App\Domains\Accounts\Http\Requests\MemberRequest;
 use App\Domains\Accounts\Http\Resources\UserResource;
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Platform\Http\Controller;
 use Illuminate\Http\JsonResponse;
@@ -46,10 +47,17 @@ class MembersController extends Controller
     {
         $this->authorize('viewAny', User::class);
 
+        $table = $request->query('view') === 'table';
+        if ($table) {
+            $request->attributes->set('table_date_format', CompanySetting::getSetting(
+                'carbon_date_format', (int) $request->header('company'),
+            ) ?? 'Y-m-d');
+        }
+
         $perPage = $request->has('limit') ? $request->limit : 10;
         $viewer = $request->user();
 
-        $members = User::whereCompany()
+        $members = User::whereCompany()->with($table ? ['roles'] : [])
             ->applyFilters($request->all())
             ->where('id', '<>', $viewer->id)
             ->latest()

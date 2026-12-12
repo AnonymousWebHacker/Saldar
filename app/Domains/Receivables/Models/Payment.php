@@ -432,7 +432,7 @@ class Payment extends Model implements HasMedia
     public function getCompanyAddress(): string|false
     {
         return $this->addressBlock(
-            $this->company && (! $this->company->address()->exists()),
+            $this->company && ! $this->company->address,
             'payment_company_address_format'
         );
     }
@@ -444,7 +444,7 @@ class Payment extends Model implements HasMedia
     public function getCustomerBillingAddress(): string|false
     {
         return $this->addressBlock(
-            $this->customer && (! $this->customer->billingAddress()->exists()),
+            $this->customer && ! $this->customer->billingAddress,
             'payment_from_customer_address_format'
         );
     }

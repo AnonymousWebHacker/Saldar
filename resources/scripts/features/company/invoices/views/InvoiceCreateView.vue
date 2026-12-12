@@ -39,7 +39,7 @@
 
           <BaseButton
             :loading="isSaving"
-            :disabled="isSaving"
+            :disabled="isSaving || isInitializing"
             variant="primary"
             type="submit"
           >
@@ -60,7 +60,7 @@
         :currency="invoiceStore.newInvoice.selectedCurrency"
         :save-label="isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice')"
         :saving="isSaving"
-        :loading="isLoadingContent"
+        :loading="isInitializing"
         :pdf-url="isEdit ? `/invoices/pdf/${invoiceStore.newInvoice.unique_hash}` : null"
       />
 
@@ -97,6 +97,8 @@
           :tax-included-setting="companyStore.selectedCompanySettings.tax_included"
           :store="invoiceStore"
           store-prop="newInvoice"
+              :disabled="isInitializing"
+              :load-previews="invoiceStore.fetchInvoiceTemplates"
         />
 
         <ExtensionSlot name="entity" entity="invoice" area="formSections" :context="extensionFormContext" />
@@ -214,8 +216,11 @@ const expectedAutoDueDate = ref<string | null>(null)
 
 const invoiceNoteFieldList = ref<string[]>(['customer', 'company', 'invoice'])
 
-const isLoadingContent = computed<boolean>(
+const isInitializing = computed<boolean>(
   () => invoiceStore.isFetchingInvoice || invoiceStore.isFetchingInitialSettings,
+)
+const isLoadingContent = computed(() =>
+  (isEdit.value || Boolean(route.query.customer)) && isInitializing.value,
 )
 
 const pageTitle = computed<string>(() => {
@@ -417,6 +422,8 @@ watch(
 )
 
 async function submitForm(): Promise<void> {
+  if (isInitializing.value) return
+
   v$.value.$touch()
 
   if (v$.value.$invalid) {

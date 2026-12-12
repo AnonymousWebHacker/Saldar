@@ -7,6 +7,7 @@ use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
 use App\Domains\Sales\Http\Resources\InvoiceResource;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -45,6 +46,25 @@ class PaymentResource extends JsonResource
     public function toArray($request): array
     {
         $payment = $this->resource;
+
+        if (($format = $request->attributes->get('table_date_format')) !== null) {
+            return [
+                'id' => $payment->id,
+                'payment_number' => $payment->payment_number,
+                'unique_hash' => $payment->unique_hash,
+                'amount' => $payment->amount,
+                'formatted_payment_date' => Carbon::parse($payment->payment_date)->translatedFormat($format),
+                'customer' => $payment->customer ? [
+                    ...$payment->customer->only(['id', 'name', 'email']),
+                    'currency' => $payment->customer->currency ? new CurrencyResource($payment->customer->currency) : null,
+                ] : null,
+                'payment_method' => $payment->paymentMethod?->only(['id', 'name']),
+                'allocations' => $payment->allocations->map(fn ($allocation) => [
+                    ...$allocation->only(['id', 'invoice_id']),
+                    'invoice' => $allocation->invoice?->only(['id', 'invoice_number', 'paid_status']),
+                ]),
+            ];
+        }
 
         $allocations = $payment->relationLoaded('allocations')
             ? $payment->allocations

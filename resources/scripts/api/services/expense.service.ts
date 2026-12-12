@@ -9,6 +9,7 @@ import type {
 } from '@/scripts/types/api'
 
 export interface ExpenseListParams extends ListParams, DateRangeParams {
+  view?: 'table'
   expense_category_id?: number
   customer_id?: number
 }

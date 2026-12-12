@@ -5,6 +5,7 @@ import type { CompanyInvitation } from '@/scripts/types/domain/company'
 import type { ApiResponse, PaginatedResponse, ListParams } from '@/scripts/types/api'
 
 export interface MemberListParams extends ListParams {
+  view?: 'table'
   display_name?: string
 }
 

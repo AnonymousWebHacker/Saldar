@@ -2,6 +2,7 @@
 
 namespace App\Domains\Receivables\Http\Controllers\Company;
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Receivables\Application\PaymentAllocationService;
 use App\Domains\Receivables\Application\PaymentService;
 use App\Domains\Receivables\Http\Requests\DeletePaymentsRequest;
@@ -38,11 +39,18 @@ class PaymentsController extends Controller
     {
         $this->authorize('viewAny', Payment::class);
 
+        $table = $request->query('view') === 'table';
+        if ($table) {
+            $request->attributes->set('table_date_format', CompanySetting::getSetting(
+                'carbon_date_format', (int) $request->header('company'),
+            ) ?? 'Y-m-d');
+        }
+
         // Customer and method are joined rather than eager loaded: rows are
         // searched and ordered by the customer name, and each row carries the
         // method label as payment_mode. The company scope has to precede the
         // filters, because the payment_id filter widens the query with an OR.
-        $payments = Payment::with(['allocations.invoice'])
+        $payments = Payment::with($table ? ['customer.currency', 'paymentMethod', 'allocations.invoice'] : ['allocations.invoice'])
             ->whereCompany()
             ->join('customers', 'customers.id', '=', 'customer_payments.customer_id')
             ->leftJoin('payment_methods', 'payment_methods.id', '=', 'customer_payments.payment_method_id')

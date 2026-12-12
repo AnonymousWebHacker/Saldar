@@ -201,7 +201,7 @@ class PaymentService implements PaymentPdfDataProvider
     {
         $payment->loadMissing('allocations.invoice.currency');
 
-        $company = Company::find($payment->company_id);
+        $company = $payment->company;
 
         // Render in the company's configured language, not the requester's.
         \App::setLocale(CompanySetting::getSetting('language', $company->id));

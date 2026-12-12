@@ -141,12 +141,12 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
     email: filters.email,
     role: filters.role || undefined,
     orderByField: sort.fieldName || 'created_at',
-    orderBy: sort.order || 'desc',
+    orderBy: sort.order === 'asc' ? 'asc' as const : 'desc' as const,
     page,
   }
 
   isFetchingInitialData.value = true
-  const response = await memberStore.fetchUsers(data)
+  const response = await memberStore.fetchUsers({ ...data, view: 'table' })
   isFetchingInitialData.value = false
 
   return {

@@ -386,7 +386,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   }
 
   isFetchingInitialData.value = true
-  const response = await expenseStore.fetchExpenses(data as never)
+  const response = await expenseStore.fetchExpenses({ ...data, view: 'table' } as never)
   isFetchingInitialData.value = false
 
   return {

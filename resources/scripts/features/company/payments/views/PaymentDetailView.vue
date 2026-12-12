@@ -295,6 +295,7 @@ async function loadPayments(
 
   isLoading.value = true
   const response = await paymentStore.fetchPayments({
+    view: 'table',
     page: pageNumber,
     ...params,
   } as never).catch(() => null)
