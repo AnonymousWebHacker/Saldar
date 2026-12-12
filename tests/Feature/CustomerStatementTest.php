@@ -144,12 +144,14 @@ test('customer account aggregates preserve due amount compatibility and show ava
 
 test('statements require both customer and financial-report abilities', function () {
     $customer = statementCustomer();
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'user']);
     $user->companies()->attach($this->company->id);
 
     BouncerFacade::scope()->to($this->company->id);
     BouncerFacade::allow($user)->to('view-customer', Customer::class);
     Sanctum::actingAs($user, ['*']);
+
+    getJson("/api/v1/customers/{$customer->id}")->assertOk();
 
     getJson("/api/v1/customers/{$customer->id}/statement")
         ->assertForbidden();
