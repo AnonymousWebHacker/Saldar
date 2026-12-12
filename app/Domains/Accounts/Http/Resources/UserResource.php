@@ -49,15 +49,15 @@ class UserResource extends JsonResource
             'roles' => $user->roles,
             'formatted_created_at' => $user->formattedCreatedAt,
             'currency' => $this->when(
-                $user->currency()->exists(),
+                $user->currency !== null,
                 fn () => new CurrencyResource($user->currency)
             ),
             'companies' => $this->when(
-                $user->companies()->exists(),
+                $user->companies->isNotEmpty(),
                 fn () => CompanyResource::collection($user->companies)
             ),
             'fields' => $this->when(
-                $this->fields()->exists(),
+                $this->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($this->fields)
             ),
         ];

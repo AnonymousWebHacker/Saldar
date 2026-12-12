@@ -29,11 +29,7 @@ use Illuminate\Support\Collection;
  * listing, so an index response simply omits them and the detail response,
  * which loads `creditNotes.items` and `allocations.payment`, carries them.
  *
- * The trailing associations -- lines, contact, author, taxes, custom field
- * values, company, currency -- instead probe the relation with an existence
- * query each time, so they are correct whether or not anything was eager
- * loaded. That is a query per association per row; it is the established shape
- * of this payload and is preserved deliberately.
+ * Associations are omitted when empty. The index eager-loads them in batches.
  */
 class InvoiceResource extends JsonResource
 {
@@ -133,31 +129,31 @@ class InvoiceResource extends JsonResource
             ),
 
             'items' => $this->when(
-                $invoice->items()->exists(),
+                $invoice->items->isNotEmpty(),
                 fn () => InvoiceItemResource::collection($invoice->items)
             ),
             'customer' => $this->when(
-                $invoice->customer()->exists(),
+                $invoice->customer !== null,
                 fn () => new CustomerResource($invoice->customer)
             ),
             'creator' => $this->when(
-                $invoice->creator()->exists(),
+                $invoice->creator !== null,
                 fn () => new UserResource($invoice->creator)
             ),
             'taxes' => $this->when(
-                $invoice->taxes()->exists(),
+                $invoice->taxes->isNotEmpty(),
                 fn () => TaxResource::collection($invoice->taxes)
             ),
             'fields' => $this->when(
-                $invoice->fields()->exists(),
+                $invoice->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($invoice->fields)
             ),
             'company' => $this->when(
-                $invoice->company()->exists(),
+                $invoice->company !== null,
                 fn () => new CompanyResource($invoice->company)
             ),
             'currency' => $this->when(
-                $invoice->currency()->exists(),
+                $invoice->currency !== null,
                 fn () => new CurrencyResource($invoice->currency)
             ),
         ];

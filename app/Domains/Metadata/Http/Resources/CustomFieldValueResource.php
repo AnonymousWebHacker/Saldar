@@ -19,12 +19,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * the field's type maps to holds anything; `default_answer` is that column
  * read back through the mapping. `default_formatted_answer` is the same datum
  * rendered for a human -- see the method below for the three ways that goes.
- *
- * Both associations are gated on an existence probe run against the database,
- * so they are correct whether or not anything was eager loaded, at the price
- * of a query apiece per serialised row plus a second to fetch the record once
- * the probe says there is one. Eager loading does not spare the probe. This is
- * the payload's established shape and is kept deliberately.
  */
 class CustomFieldValueResource extends JsonResource
 {
@@ -53,7 +47,7 @@ class CustomFieldValueResource extends JsonResource
             'default_answer' => $value->defaultAnswer,
             'default_formatted_answer' => $this->dateTimeFormat(),
             'custom_field' => $this->when(
-                $value->customField()->exists(),
+                $value->customField !== null,
                 fn () => new CustomFieldResource($value->customField)
             ),
         ];

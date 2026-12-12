@@ -45,11 +45,11 @@ class TaxResource extends JsonResource
             'type' => $this->taxType->type,
             'recurring_invoice_id' => $this->recurring_invoice_id,
             'tax_type' => $this->when(
-                $this->taxType()->exists(),
+                $this->taxType !== null,
                 fn () => new TaxTypeResource($this->taxType)
             ),
             'currency' => $this->when(
-                $this->currency()->exists(),
+                $this->currency !== null,
                 fn () => new CurrencyResource($this->currency)
             ),
         ];

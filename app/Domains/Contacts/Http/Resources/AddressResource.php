@@ -33,11 +33,11 @@ class AddressResource extends JsonResource
             'company_id' => $this->company_id,
             'customer_id' => $this->customer_id,
             'country' => $this->when(
-                $this->country()->exists(),
+                $this->country !== null,
                 fn () => new CountryResource($this->country)
             ),
             'user' => $this->when(
-                $this->user()->exists(),
+                $this->user !== null,
                 fn () => new UserResource($this->user)
             ),
         ];

@@ -18,6 +18,17 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class CustomerResource extends JsonResource
 {
+    public const LIST_RELATIONS = [
+        'billingAddress.country',
+        'shippingAddress.country',
+        'fields.customField',
+        'company.address.country',
+        'company.fields.customField',
+        'company.media',
+        'currency',
+        'media',
+    ];
+
     /**
      * @param  Request  $request
      */
@@ -54,23 +65,23 @@ class CustomerResource extends JsonResource
             'prefix' => $this->prefix,
             'tax_id' => $this->tax_id,
             'billing' => $this->when(
-                $this->billingAddress()->exists(),
+                $this->billingAddress !== null,
                 fn () => new AddressResource($this->billingAddress)
             ),
             'shipping' => $this->when(
-                $this->shippingAddress()->exists(),
+                $this->shippingAddress !== null,
                 fn () => new AddressResource($this->shippingAddress)
             ),
             'fields' => $this->when(
-                $this->fields()->exists(),
+                $this->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($this->fields)
             ),
             'company' => $this->when(
-                $this->company()->exists(),
+                $this->company !== null,
                 fn () => new CompanyResource($this->company)
             ),
             'currency' => $this->when(
-                $this->currency()->exists(),
+                $this->currency !== null,
                 fn () => new CurrencyResource($this->currency)
             ),
         ];

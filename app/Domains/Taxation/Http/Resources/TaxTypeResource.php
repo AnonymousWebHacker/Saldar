@@ -35,7 +35,7 @@ class TaxTypeResource extends JsonResource
             'description' => $this->description,
             'company_id' => $this->company_id,
             'company' => $this->when(
-                $this->company()->exists(),
+                $this->company !== null,
                 fn () => new CompanyResource($this->company)
             ),
         ];

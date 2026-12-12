@@ -50,7 +50,7 @@ class CompanyResource extends JsonResource
             'created_at' => $company->created_at,
             'updated_at' => $company->updated_at,
             'address' => $this->when(
-                $company->address()->exists(),
+                $company->address !== null,
                 fn () => new AddressResource($company->address)
             ),
             'owner' => $this->when(
@@ -59,7 +59,7 @@ class CompanyResource extends JsonResource
             ),
             'user_role' => $this->assignedRoleTitle(),
             'fields' => $this->when(
-                $this->fields()->exists(),
+                $this->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($this->fields)
             ),
         ];

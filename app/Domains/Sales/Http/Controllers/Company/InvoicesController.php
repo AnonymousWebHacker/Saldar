@@ -3,6 +3,7 @@
 namespace App\Domains\Sales\Http\Controllers\Company;
 
 use App\Domains\Accounts\Models\CompanySetting;
+use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Sales\Application\Composition\InvoiceMailDefaults;
 use App\Domains\Sales\Application\CreditNoteService;
 use App\Domains\Sales\Application\InvoiceService;
@@ -53,7 +54,27 @@ class InvoicesController extends Controller
         $invoices = Invoice::query()
             ->whereCompany()
             ->applyFilters($filters)
-            ->with(['customer', 'creditNotes:id,related_invoice_id,invoice_number,total'])
+            ->with([
+                'creditNotes:id,related_invoice_id,invoice_number,total',
+                ...array_map(fn (string $relation) => 'customer.'.$relation, CustomerResource::LIST_RELATIONS),
+                'creator.companies.address.country',
+                'creator.companies.fields.customField',
+                'creator.companies.media',
+                'creator.currency',
+                'creator.fields.customField',
+                'creator.media',
+                'creator.roles',
+                'items.taxes.taxType.company.address.country',
+                'items.taxes.currency',
+                'items.fields.customField',
+                'taxes.taxType.company.address.country',
+                'taxes.currency',
+                'fields.customField',
+                'company.address.country',
+                'company.fields.customField',
+                'company.media',
+                'currency',
+            ])
             ->latest()
             ->paginateData($limit);
 

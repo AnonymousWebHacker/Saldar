@@ -45,7 +45,7 @@ class CustomersController extends Controller
         $filters = $request->all();
 
         $customers = Customer::query()
-            ->with('creator')
+            ->with(CustomerResource::LIST_RELATIONS)
             ->whereCompany()
             ->applyFilters($filters)
             ->paginateData($perPage);

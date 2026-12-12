@@ -46,11 +46,11 @@ class InvoiceItemResource extends JsonResource
             'base_total' => $item->base_total,
             'recurring_invoice_id' => $item->recurring_invoice_id,
             'taxes' => $this->when(
-                $item->taxes()->exists(),
+                $item->taxes->isNotEmpty(),
                 fn () => TaxResource::collection($item->taxes)
             ),
             'fields' => $this->when(
-                $item->fields()->exists(),
+                $item->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($item->fields)
             ),
         ];
