@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios'
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { client } from '@/scripts/api/client'
 
 type Step = 'connection' | 'validate' | 'execute'
@@ -8,6 +8,16 @@ type Result = 'connected' | 'validated' | 'copied' | 'connection_error' | 'copy_
 
 const endpoint = '/api/v1/super-admin/database-migration'
 const ready = ref(false)
+const preset = ref(false)
+const usePreset = ref(false)
+const fields = reactive({ host: '', port: '5432', database: '', username: '', password: '' })
+
+watch([fields, usePreset], () => {
+  token.value = ''
+  confirmed.value = false
+  result.value = ''
+  detail.value = ''
+})
 const busy = ref(true)
 const token = ref('')
 const confirmed = ref(false)
@@ -16,8 +26,9 @@ const detail = ref('')
 
 onMounted(async () => {
   try {
-    const { data } = await client.get<{ ready: boolean }>(endpoint)
+    const { data } = await client.get<{ ready: boolean; preset: boolean }>(endpoint)
     ready.value = data.ready
+    preset.value = data.preset
   } catch {
     result.value = 'request_error'
   } finally {
@@ -35,14 +46,14 @@ async function run(step: Step) {
   token.value = ''
 
   try {
-    const { data } = await client.post<{ result: Result; token?: string }>(`${endpoint}/${step}`, {}, { headers })
+    const { data } = await client.post<{ result: Result; token?: string }>(`${endpoint}/${step}`, usePreset.value ? {} : fields, { headers })
     result.value = data.result
     token.value = data.token ?? ''
   } catch (error) {
-    if (isAxiosError<{ result?: Result; detail?: string }>(error)) {
+    if (isAxiosError<{ result?: Result; detail?: string; errors?: Record<string, string[]> }>(error)) {
       result.value = error.response?.data?.result
         ?? (step === 'execute' && error.response?.status === 409 ? 'validation_required' : 'request_error')
-      detail.value = error.response?.data?.detail ?? ''
+      detail.value = error.response?.data?.detail ?? Object.values(error.response?.data?.errors ?? {}).flat().join(' ')
     } else {
       result.value = 'request_error'
     }
@@ -63,11 +74,32 @@ async function run(step: Step) {
     </p>
 
     <div v-if="ready" class="mt-5 space-y-4">
+      <label v-if="preset" class="flex items-center gap-2 text-sm text-body">
+        <input v-model="usePreset" type="checkbox" :disabled="busy" />
+        {{ $t('database_migration.use_preset') }}
+      </label>
+      <fieldset v-if="!usePreset" :disabled="busy" class="grid gap-4 sm:grid-cols-2">
+        <BaseInputGroup :label="$t('database_migration.host')" required>
+          <BaseInput v-model="fields.host" autocomplete="off" />
+        </BaseInputGroup>
+        <BaseInputGroup :label="$t('database_migration.port')" required>
+          <BaseInput v-model="fields.port" inputmode="numeric" />
+        </BaseInputGroup>
+        <BaseInputGroup :label="$t('database_migration.database')" required>
+          <BaseInput v-model="fields.database" autocomplete="off" />
+        </BaseInputGroup>
+        <BaseInputGroup :label="$t('database_migration.username')" required>
+          <BaseInput v-model="fields.username" autocomplete="off" />
+        </BaseInputGroup>
+        <BaseInputGroup :label="$t('database_migration.password')">
+          <BaseInput v-model="fields.password" type="password" autocomplete="new-password" />
+        </BaseInputGroup>
+      </fieldset>
       <div class="flex flex-wrap gap-3">
-        <BaseButton variant="primary-outline" :disabled="busy" @click="run('connection')">
+        <BaseButton variant="primary-outline" :disabled="busy || (!usePreset && (!fields.host || !fields.port || !fields.database || !fields.username))" @click="run('connection')">
           {{ $t('database_migration.connection') }}
         </BaseButton>
-        <BaseButton variant="primary-outline" :disabled="busy" @click="run('validate')">
+        <BaseButton variant="primary-outline" :disabled="busy || (!usePreset && (!fields.host || !fields.port || !fields.database || !fields.username))" @click="run('validate')">
           {{ $t('database_migration.validate') }}
         </BaseButton>
       </div>

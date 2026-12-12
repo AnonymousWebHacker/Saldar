@@ -1,8 +1,14 @@
 {
   "database_migration": {
+    "password": "Password",
+    "username": "Username",
+    "database": "Database name",
+    "port": "Port",
+    "host": "PostgreSQL host",
+    "use_preset": "Use the destination configured on the server",
     "title": "Database migration",
     "description": "Copy a SQLite backup to a dedicated PostgreSQL database. Saldar keeps using its current connection.",
-    "setup": "Available on SQLite installations when the server has a SQLite snapshot and a PostgreSQL destination configured.",
+    "setup": "Available on SQLite installations when the server has a SQLite backup configured.",
     "connection": "Test connection",
     "validate": "Validate migration",
     "execute": "Copy to PostgreSQL",

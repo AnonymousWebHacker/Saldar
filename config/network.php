@@ -21,6 +21,8 @@ return [
 
     'allowed_private_hosts' => [
 
+        'database_migration' => array_map('trim', explode(',', (string) env('SQLITE_MIGRATION_ALLOWED_PRIVATE_HOSTS', ''))),
+
         // The Gotenberg PDF renderer, usually a sidecar. Its response is sent
         // back as the PDF, so exactly one URL may be named:
         // GOTENBERG_ALLOWED_PRIVATE_HOST=http://pdf:3000

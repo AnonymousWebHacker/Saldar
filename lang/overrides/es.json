@@ -1,8 +1,14 @@
 {
   "database_migration": {
+    "password": "Contraseña",
+    "username": "Usuario",
+    "database": "Nombre de la base de datos",
+    "port": "Puerto",
+    "host": "Servidor PostgreSQL",
+    "use_preset": "Usar el destino configurado en el servidor",
     "title": "Migración de base de datos",
     "description": "Copia un respaldo de SQLite a una base PostgreSQL dedicada. Saldar seguirá usando su conexión actual.",
-    "setup": "Disponible en instalaciones SQLite cuando el servidor tiene configurados un respaldo SQLite y un destino PostgreSQL.",
+    "setup": "Disponible en instalaciones SQLite cuando el servidor tiene configurado un respaldo SQLite.",
     "connection": "Probar conexión",
     "validate": "Validar migración",
     "execute": "Copiar a PostgreSQL",

@@ -4,7 +4,7 @@
 
 ## Administration → Settings → Backups
 
-On a self-hosted SQLite installation, **Database migration** uses the operator's configured backup and destination. Set `SQLITE_MIGRATION_SNAPSHOT` to the absolute path of a standalone SQLite backup readable by PHP, and `SQLITE_MIGRATION_POSTGRES_URL` to the dedicated PostgreSQL connection URL. Refresh Laravel's configuration cache after changing these settings. Keep the backup fixed through validation and execution, and keep the destination dedicated to the migration. The PostgreSQL connection defaults to requiring TLS for TCP connections.
+On a self-hosted SQLite installation, **Database migration** uses the operator's configured backup and destination. Set `SQLITE_MIGRATION_SNAPSHOT` to the absolute path of a standalone SQLite backup readable by PHP. Enter the PostgreSQL host, port, database name, username and password in the panel. The credentials are used for the request and are not saved by Saldar. Optionally set `SQLITE_MIGRATION_POSTGRES_URL` to offer a server-configured destination. For a private or loopback PostgreSQL host entered in the panel, list that host in `SQLITE_MIGRATION_ALLOWED_PRIVATE_HOSTS` (comma-separated). Refresh Laravel's configuration cache after changing these settings. Keep the backup fixed through validation and execution, and keep the destination dedicated to the migration. The PostgreSQL connection defaults to requiring TLS for TCP connections.
 
 1. **Test connection** checks PostgreSQL connectivity.
 2. **Validate migration** rehearses the full copy, checks the data and constraints, and rolls the transaction back. It authorizes the same administrator to copy that backup to that destination for 15 minutes.

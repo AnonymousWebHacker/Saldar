@@ -4,7 +4,6 @@ namespace App\Platform\Operations\Http\Admin;
 
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -14,15 +13,18 @@ class DatabaseMigrationController
 {
     public function status(): JsonResponse
     {
-        return response()->json(['ready' => $this->configured()]);
+        return response()->json([
+            'ready' => $this->configured(),
+            'preset' => filled(config('database.connections.migration_pgsql.url')),
+        ]);
     }
 
-    public function connection(): JsonResponse
+    public function connection(DatabaseMigrationTargetRequest $request): JsonResponse
     {
         abort_unless($this->configured(), 409);
 
         try {
-            DB::connection('migration_pgsql')->getPdo()->query('SELECT 1');
+            $this->withTarget($request, fn () => DB::connection('migration_pgsql')->getPdo()->query('SELECT 1'));
         } catch (PDOException) {
             return response()->json(['result' => 'connection_error'], 422);
         }
@@ -30,12 +32,12 @@ class DatabaseMigrationController
         return response()->json(['result' => 'connected']);
     }
 
-    public function validateMigration(Request $request): JsonResponse
+    public function validateMigration(DatabaseMigrationTargetRequest $request): JsonResponse
     {
         abort_unless($this->configured(), 409);
 
-        $fingerprint = $this->fingerprint();
-        if ($result = $this->copy('--validate')) {
+        $fingerprint = $this->fingerprint($request);
+        if ($result = $this->withTarget($request, fn () => $this->copy('--validate'))) {
             return $result;
         }
 
@@ -49,7 +51,7 @@ class DatabaseMigrationController
         ]);
     }
 
-    public function execute(Request $request): JsonResponse
+    public function execute(DatabaseMigrationTargetRequest $request): JsonResponse
     {
         abort_unless($this->configured(), 409);
 
@@ -59,7 +61,7 @@ class DatabaseMigrationController
             $validation = null;
         }
 
-        $fingerprint = $this->fingerprint();
+        $fingerprint = $this->fingerprint($request);
         abort_unless(
             $validation
             && $validation['expires'] >= now()->timestamp
@@ -69,17 +71,16 @@ class DatabaseMigrationController
             409
         );
 
-        return $this->copy('--execute') ?? response()->json(['result' => 'copied']);
+        return $this->withTarget($request, fn () => $this->copy('--execute')) ?? response()->json(['result' => 'copied']);
     }
 
     private function configured(): bool
     {
         return DB::getDriverName() === 'sqlite'
-            && filled(config('database.migration_source'))
-            && filled(config('database.connections.migration_pgsql.url'));
+            && filled(config('database.migration_source'));
     }
 
-    private function fingerprint(): array
+    private function fingerprint(DatabaseMigrationTargetRequest $request): array
     {
         $source = config('database.migration_source');
         abort_unless(is_file($source) && is_readable($source), 409);
@@ -91,8 +92,34 @@ class DatabaseMigrationController
 
         return [
             'snapshot' => $digest,
-            'target' => hash('sha256', config('database.connections.migration_pgsql.url')),
+            'target' => hash('sha256', json_encode($this->target($request), JSON_THROW_ON_ERROR)),
         ];
+    }
+
+    private function target(DatabaseMigrationTargetRequest $request): array
+    {
+        $config = config('database.connections.migration_pgsql');
+        if (! $request->filled('host')) {
+            abort_unless(filled($config['url']), 422);
+
+            return $config;
+        }
+
+        return array_replace($config, $request->safe()->only(['host', 'port', 'database', 'username', 'password']), ['url' => null]);
+    }
+
+    private function withTarget(DatabaseMigrationTargetRequest $request, callable $operation): mixed
+    {
+        $key = 'database.connections.migration_pgsql';
+        $original = config($key);
+        config([$key => $this->target($request)]);
+
+        try {
+            return $operation();
+        } finally {
+            DB::purge('migration_pgsql');
+            config([$key => $original]);
+        }
     }
 
     private function copy(string $option): ?JsonResponse
