@@ -12,6 +12,7 @@ import type {
 } from '../../../api/services/invoice.service'
 import type {
   Invoice,
+  InvoiceTableRow,
   InvoiceItem,
   DiscountType,
   CreateCreditNotePayload,
@@ -135,7 +136,7 @@ function createInvoiceStub(): InvoiceFormData {
 
 export interface InvoiceState {
   templates: InvoiceTemplate[]
-  invoices: Invoice[]
+  invoices: InvoiceTableRow[]
   selectedInvoices: number[]
   selectAllField: boolean
   invoiceTotalCount: number
@@ -161,7 +162,7 @@ export const useInvoiceStore = defineStore('invoice', {
   getters: {
     getInvoice:
       (state) =>
-      (id: number): Invoice | undefined => {
+      (id: number): InvoiceTableRow | undefined => {
         return state.invoices.find((invoice) => invoice.id === id)
       },
 
@@ -252,6 +253,13 @@ export const useInvoiceStore = defineStore('invoice', {
       this.invoices = response.data
       this.invoiceTotalCount = response.meta.invoice_total_count
       return { data: response }
+    },
+
+    async fetchInvoiceTable(params: InvoiceListParams): Promise<InvoiceListResponse<InvoiceTableRow>> {
+      const response = await invoiceService.listTable(params)
+      this.invoices = response.data
+      this.invoiceTotalCount = response.meta.invoice_total_count
+      return response
     },
 
     async fetchInvoice(id: number): Promise<{ data: { data: Invoice } }> {

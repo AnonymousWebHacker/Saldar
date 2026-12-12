@@ -56,6 +56,25 @@ test('testGetInvoices', function () {
     $response->assertOk();
 });
 
+test('the invoice table returns summary fields and the detail still returns lines', function () {
+    $invoice = completionInvoice();
+    $item = InvoiceItem::factory()->create(['invoice_id' => $invoice->id]);
+
+    getJson('api/v1/invoices?view=table&invoice_id='.$invoice->id)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $invoice->id)
+        ->assertJsonPath('data.0.customer.id', $invoice->customer_id)
+        ->assertJsonPath('data.0.credited_status', 'NONE')
+        ->assertJsonMissingPath('data.0.items')
+        ->assertJsonMissingPath('data.0.creator')
+        ->assertJsonMissingPath('data.0.company');
+
+    getJson('api/v1/invoices/'.$invoice->id)
+        ->assertOk()
+        ->assertJsonPath('data.items.0.id', $item->id);
+});
+
 test('cannot convert an invoice belonging to another company', function () {
     $invoice = Invoice::factory()->create(['company_id' => Company::factory()->create()->id]);
 

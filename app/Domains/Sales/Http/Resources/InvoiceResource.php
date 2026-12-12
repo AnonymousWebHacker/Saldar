@@ -189,7 +189,7 @@ class InvoiceResource extends JsonResource
     /**
      * How far the crediting has gone: none of it, all of it, or part of it.
      */
-    private function creditedStatus(): string
+    protected function creditedStatus(): string
     {
         $credited = $this->creditedTotal();
 

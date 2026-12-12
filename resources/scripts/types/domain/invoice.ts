@@ -146,6 +146,15 @@ export interface Invoice {
   currency?: Currency
 }
 
+export type InvoiceTableRow = Pick<Invoice,
+  'id' | 'invoice_number' | 'type' | 'status' | 'paid_status' | 'overdue' |
+  'total' | 'due_amount' | 'customer_id' | 'related_invoice_id' | 'unique_hash' |
+  'formatted_invoice_date' | 'allow_edit' | 'credited_status'
+> & {
+  currency?: Currency | null
+  customer?: Pick<Customer, 'id' | 'name' | 'currency'> | null
+}
+
 export interface CreateInvoicePayload {
   invoice_date: string
   due_date: string

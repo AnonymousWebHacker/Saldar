@@ -2,6 +2,7 @@ import { client } from '../client'
 import { API } from '../endpoints'
 import type {
   Invoice,
+  InvoiceTableRow,
   CreateInvoicePayload,
   CreateCreditNotePayload,
 } from '@/scripts/types/domain/invoice'
@@ -27,8 +28,8 @@ export interface InvoiceListMeta {
   invoice_total_count: number
 }
 
-export interface InvoiceListResponse {
-  data: Invoice[]
+export interface InvoiceListResponse<Row = Invoice> {
+  data: Row[]
   meta: InvoiceListMeta
 }
 
@@ -81,6 +82,11 @@ export interface InvoiceTemplatesResponse {
 export const invoiceService = {
   async list(params?: InvoiceListParams): Promise<InvoiceListResponse> {
     const { data } = await client.get(API.INVOICES, { params })
+    return data
+  },
+
+  async listTable(params: InvoiceListParams): Promise<InvoiceListResponse<InvoiceTableRow>> {
+    const { data } = await client.get(API.INVOICES, { params: { ...params, view: 'table' } })
     return data
   },
 

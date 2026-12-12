@@ -324,7 +324,7 @@ class Invoice extends Model implements HasMedia
             return false;
         }
 
-        $mode = CompanySetting::getSetting('retrospective_edits', $this->company_id);
+        $mode = $this->displaySetting('retrospective_edits');
 
         $collected = $this->paid_status === self::STATUS_PARTIALLY_PAID
             || $this->paid_status === self::STATUS_PAID;
@@ -424,8 +424,8 @@ class Invoice extends Model implements HasMedia
     {
         $format = $this->documentDateFormat();
 
-        if (CompanySetting::getSetting('invoice_use_time', $this->company_id) === 'YES') {
-            $format .= ' '.CompanySetting::getSetting('carbon_time_format', $this->company_id);
+        if ($this->displaySetting('invoice_use_time') === 'YES') {
+            $format .= ' '.$this->displaySetting('carbon_time_format');
         }
 
         return Carbon::parse($this->invoice_date)->translatedFormat($format);
@@ -930,6 +930,21 @@ class Invoice extends Model implements HasMedia
      */
     private function documentDateFormat(): mixed
     {
-        return CompanySetting::getSetting('carbon_date_format', $this->company_id);
+        return $this->displaySetting('carbon_date_format');
+    }
+
+    public function tableSettings(): HasMany
+    {
+        return $this->hasMany(CompanySetting::class, 'company_id', 'company_id')
+            ->whereIn('option', ['carbon_date_format', 'carbon_time_format', 'invoice_use_time', 'retrospective_edits']);
+    }
+
+    private function displaySetting(string $option): mixed
+    {
+        if ($this->relationLoaded('tableSettings')) {
+            return $this->tableSettings->firstWhere('option', $option)?->value;
+        }
+
+        return CompanySetting::getSetting($option, $this->company_id);
     }
 }

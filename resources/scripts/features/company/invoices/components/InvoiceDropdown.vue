@@ -139,7 +139,7 @@ import {
   handleApiError,
   getErrorTranslationKey,
 } from '../../../../utils/error-handling'
-import type { Invoice } from '../../../../types/domain/invoice'
+import type { InvoiceTableRow } from '../../../../types/domain/invoice'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
 
@@ -148,7 +148,7 @@ interface TableRef {
 }
 
 interface Props {
-  row: Invoice & Record<string, unknown>
+  row: InvoiceTableRow
   table?: TableRef | null
   loadData?: () => void
   canEdit?: boolean

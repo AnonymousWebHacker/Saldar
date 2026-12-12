@@ -15,6 +15,7 @@ use App\Domains\Sales\Http\Requests\SendInvoiceRequest;
 use App\Domains\Sales\Http\Resources\CreditNoteResource;
 use App\Domains\Sales\Http\Resources\EstimateResource;
 use App\Domains\Sales\Http\Resources\InvoiceResource;
+use App\Domains\Sales\Http\Resources\InvoiceTableResource;
 use App\Domains\Sales\Jobs\GenerateInvoicePdfJob;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
@@ -49,12 +50,25 @@ class InvoicesController extends Controller
         $limit = $request->input('limit', 10);
         $filters = $request->all();
 
-        // creditNotes drives the "cancelled" badge on every row, so it is
-        // eager-loaded (two columns) rather than probed per row.
-        $invoices = Invoice::query()
+        $tableView = $request->query('view') === 'table';
+        $query = Invoice::query()
             ->whereCompany()
-            ->applyFilters($filters)
-            ->with([
+            ->applyFilters($filters);
+
+        if ($tableView) {
+            $query->select([
+                'id', 'company_id', 'customer_id', 'currency_id', 'related_invoice_id', 'type',
+                'invoice_number', 'invoice_date', 'status', 'paid_status', 'overdue',
+                'total', 'due_amount', 'unique_hash',
+            ])->with([
+                'customer:id,name,currency_id',
+                'customer.currency',
+                'currency',
+                'creditNotes:id,related_invoice_id,total',
+                'tableSettings',
+            ]);
+        } else {
+            $query->with([
                 'creditNotes:id,related_invoice_id,invoice_number,total',
                 ...array_map(fn (string $relation) => 'customer.'.$relation, CustomerResource::LIST_RELATIONS),
                 'creator.companies.address.country',
@@ -74,11 +88,13 @@ class InvoicesController extends Controller
                 'company.fields.customField',
                 'company.media',
                 'currency',
-            ])
-            ->latest()
-            ->paginateData($limit);
+            ]);
+        }
 
-        return InvoiceResource::collection($invoices)
+        $invoices = $query->latest()->paginateData($limit);
+        $resource = $tableView ? InvoiceTableResource::class : InvoiceResource::class;
+
+        return $resource::collection($invoices)
             ->additional([
                 'meta' => [
                     'invoice_total_count' => Invoice::query()->whereCompany()->count(),

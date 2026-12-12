@@ -256,7 +256,7 @@
           <template #cell-total="{ row }">
             <BaseFormatMoney
               :amount="row.data.total"
-              :currency="row.data.customer.currency"
+              :currency="row.data.customer?.currency ?? row.data.currency"
             />
           </template>
 
@@ -485,7 +485,7 @@ import CreditNoteModal from '../components/CreditNoteModal.vue'
 import RecurringInvoiceDropdown from '../../recurring-invoices/components/RecurringInvoiceDropdown.vue'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
-import type { Invoice } from '../../../../types/domain/invoice'
+import type { InvoiceTableRow } from '../../../../types/domain/invoice'
 import type { RecurringInvoice } from '../../../../types/domain/recurring-invoice'
 
 interface Props {
@@ -738,7 +738,7 @@ interface FetchParams {
 }
 
 interface FetchResult {
-  data: Invoice[]
+  data: InvoiceTableRow[]
   pagination: {
     totalPages: number
     currentPage: number
@@ -760,15 +760,15 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   }
 
   isRequestOngoing.value = true
-  const response = await invoiceStore.fetchInvoices(data)
+  const response = await invoiceStore.fetchInvoiceTable(data)
   isRequestOngoing.value = false
 
   return {
-    data: response.data.data,
+    data: response.data,
     pagination: {
-      totalPages: response.data.meta.last_page,
+      totalPages: response.meta.last_page,
       currentPage: page,
-      totalCount: response.data.meta.total,
+      totalCount: response.meta.total,
       limit: 10,
     },
   }
