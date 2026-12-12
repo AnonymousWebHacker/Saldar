@@ -85,7 +85,7 @@ const allMenuItems = computed<SettingsMenuItem[]>(() => [
     icon: 'DocumentIcon',
   },
   {
-    title: t('settings.menu_title.backup'),
+    title: t('active_database.settings_title'),
     link: '/admin/administration/settings/backup',
     managedHidden: true,
     icon: 'CircleStackIcon',
