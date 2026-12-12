@@ -261,8 +261,10 @@ function showApiError(error: unknown): void {
 
 <template>
   <AdminBackupModal />
+  <ActiveDatabaseCard />
 
   <BaseSettingCard
+    class="mt-6"
     :title="$t('settings.backup.title', 1)"
     :description="$t('settings.backup.description')"
   >
@@ -333,6 +335,5 @@ function showApiError(error: unknown): void {
     </BaseTable>
   </BaseSettingCard>
 
-  <ActiveDatabaseCard />
   <DatabaseMigrationCard />
 </template>

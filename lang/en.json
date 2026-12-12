@@ -1,6 +1,6 @@
 {
   "active_database": {
-    "settings_title": "Database and backups",
+    "settings_title": "Databases",
     "change": "Change active connection",
     "restore": "Restore previous connection",
     "test": "Test new connection",

@@ -2,7 +2,7 @@
 
 `saldar:copy-sqlite-to-postgres` copies a consistent SQLite snapshot into a dedicated, empty PostgreSQL database. Running it without `--execute` checks that the tables and columns match and that the destination contains no rows. The copy preserves IDs and the migration history, verifies row counts and foreign keys, and advances owned PostgreSQL sequences past the imported IDs and SQLite high-water marks. It leaves the active connection and the source file alone.
 
-## Administration → Settings → Database and backups
+## Administration → Settings → Databases
 
 On a self-hosted SQLite installation, **Database migration** uses the operator's configured backup and destination. Set `SQLITE_MIGRATION_SNAPSHOT` to the absolute path of a standalone SQLite backup readable by PHP. Enter the PostgreSQL host, port, database name, username and password in the panel. The credentials are used for the request and are not saved by Saldar. Optionally set `SQLITE_MIGRATION_POSTGRES_URL` to offer a server-configured destination. For a private or loopback PostgreSQL host entered in the panel, list that host in `SQLITE_MIGRATION_ALLOWED_PRIVATE_HOSTS` (comma-separated). Refresh Laravel's configuration cache after changing these settings. Keep the backup fixed through validation and execution, and keep the destination dedicated to the migration. The PostgreSQL connection defaults to requiring TLS for TCP connections.
 
@@ -30,7 +30,7 @@ php artisan saldar:copy-sqlite-to-postgres /path/to/snapshot.sqlite --execute
 
 During an agreed window, pause application writes, queue workers, and recurring billing. Make sure payment notices can be held and replayed. Take a final SQLite backup and repeat the rehearsal steps against a new empty destination. Change the application's connection after verification. Keep the original SQLite database and take a PostgreSQL backup. If rollback is necessary after any PostgreSQL writes, reconcile those changes before reopening SQLite.
 
-### Activate the new connection from Database and backups
+### Activate the new connection from Databases
 
 On a self-hosted instance, set `DB_WEB_SWITCH_ENABLED=true` to enable **Change active connection** in **Database in use**. Use it during the cutover window after verifying the imported database. The target must contain the same super administrator (including their current password hash) and application migration history. Selecting **Activate PostgreSQL** repeats the checks and opens the new connection on the next request.
 

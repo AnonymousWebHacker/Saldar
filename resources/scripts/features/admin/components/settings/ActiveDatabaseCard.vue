@@ -87,7 +87,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <BaseSettingCard class="mt-6" :title="$t('active_database.title')">
+  <BaseSettingCard :title="$t('active_database.title')">
     <dl v-if="database" class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
       <div>
         <dt class="text-muted">{{ $t('active_database.driver') }}</dt>

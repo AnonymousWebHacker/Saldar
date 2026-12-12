@@ -1,6 +1,6 @@
 {
   "active_database": {
-    "settings_title": "Base de datos y copias de seguridad",
+    "settings_title": "Bases de datos",
     "change": "Cambiar conexión activa",
     "restore": "Volver a la conexión anterior",
     "test": "Probar nueva conexión",
