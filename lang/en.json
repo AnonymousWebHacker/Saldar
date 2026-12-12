@@ -1,5 +1,15 @@
 {
   "active_database": {
+    "change": "Change active connection",
+    "restore": "Restore previous connection",
+    "test": "Test new connection",
+    "activate": "Activate PostgreSQL",
+    "change_help": "Use a PostgreSQL database that already contains this Saldar installation. The change takes effect on the next request.",
+    "restore_help": "The previous connection will be restored. Changes written after switching are not copied back.",
+    "confirm_restore": "Confirm restore",
+    "test_ok": "Connection and schema checks passed.",
+    "change_error": "Could not verify or activate the connection. Check the credentials and imported schema.",
+    "restore_error": "Could not restore the previous connection.",
     "title": "Database in use",
     "driver": "Engine",
     "version": "Version",

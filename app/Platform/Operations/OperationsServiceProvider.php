@@ -2,6 +2,7 @@
 
 namespace App\Platform\Operations;
 
+use App\Platform\Operations\Application\ActiveDatabaseConnection;
 use App\Platform\Operations\Application\RuntimeConfigurationService;
 use App\Platform\Operations\Console\CatchUp;
 use App\Platform\Operations\Console\InstallInvoiceShelf;
@@ -21,6 +22,8 @@ class OperationsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(RuntimeConfigurationService::class);
+        $this->app->singleton(ActiveDatabaseConnection::class);
+        $this->app->booting(fn () => $this->app->make(ActiveDatabaseConnection::class)->apply());
     }
 
     public function boot(RuntimeConfigurationService $runtimeConfiguration): void

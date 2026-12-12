@@ -29,3 +29,9 @@ php artisan saldar:copy-sqlite-to-postgres /path/to/snapshot.sqlite --execute
 ## Cutover
 
 During an agreed window, pause application writes, queue workers, and recurring billing. Make sure payment notices can be held and replayed. Take a final SQLite backup and repeat the rehearsal steps against a new empty destination. Change the application's connection after verification. Keep the original SQLite database and take a PostgreSQL backup. If rollback is necessary after any PostgreSQL writes, reconcile those changes before reopening SQLite.
+
+### Activate the new connection from Backups
+
+On a self-hosted instance, set `DB_WEB_SWITCH_ENABLED=true` to enable **Change active connection** in **Database in use**. Use it during the cutover window after verifying the imported database. The target must contain the same super administrator (including their current password hash) and application migration history. Selecting **Activate PostgreSQL** repeats the checks and opens the new connection on the next request.
+
+The override and the previous connection are encrypted with the application key in `storage/app/active-database.enc`. Keep this file with the instance backup. The screen can restore the previous connection while the current instance is reachable. If it cannot start, set `DB_WEB_SWITCH_ENABLED=false` and refresh configuration/restart the application to use the original environment connection. Restart long-lived workers after either change and reconcile any writes made after switching before reopening the old database. Use a single application instance for this web workflow.

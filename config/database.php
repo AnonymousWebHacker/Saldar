@@ -39,6 +39,10 @@ return [
     |
     */
 
+    'original_connection' => env('DB_CONNECTION', 'sqlite'),
+
+    'web_switch_enabled' => env('DB_WEB_SWITCH_ENABLED', false),
+
     'migration_source' => env('SQLITE_MIGRATION_SNAPSHOT'),
 
     'connections' => [

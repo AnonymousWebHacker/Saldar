@@ -5,6 +5,7 @@ namespace App\Platform\Operations\Http\Admin;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Platform\Http\Controller;
+use App\Platform\Operations\Application\ActiveDatabaseConnection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -32,13 +33,16 @@ class AdminDashboardController extends Controller
         ]);
     }
 
-    public function database(): JsonResponse
+    public function database(ActiveDatabaseConnection $active): JsonResponse
     {
         $connection = DB::connection();
         $driver = $connection->getDriverName();
         $name = $connection->getDatabaseName();
 
         return response()->json([
+            'switch_enabled' => $active->enabled(),
+            'can_restore' => $active->canRestore(),
+            'preset_available' => filled(config('database.connections.migration_pgsql.url')),
             'driver' => $driver,
             'version' => $this->getDatabaseVersion($driver),
             'database' => $driver === 'sqlite' ? basename($name) : $name,

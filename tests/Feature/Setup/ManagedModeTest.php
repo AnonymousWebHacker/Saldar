@@ -101,7 +101,7 @@ test('every provider-owned route carries the managed gate', function () {
 
         return Str::is([
             'api/v1/disks*', 'api/v1/disk/*', 'api/v1/backups*', 'api/v1/download-backup',
-            'api/v1/super-admin/active-database', 'api/v1/super-admin/database-migration*', 'api/v1/pdf/*', 'api/v1/fonts/*', 'api/v1/mail/*', 'api/v1/modules/pairing/*',
+            'api/v1/super-admin/active-database*', 'api/v1/super-admin/database-migration*', 'api/v1/pdf/*', 'api/v1/fonts/*', 'api/v1/mail/*', 'api/v1/modules/pairing/*',
         ], $uri) || ($uri === 'api/v1/modules/pairing' && in_array('DELETE', $route->methods(), true));
     });
 
