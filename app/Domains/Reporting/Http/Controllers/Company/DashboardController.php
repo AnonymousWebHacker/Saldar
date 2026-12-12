@@ -96,17 +96,20 @@ class DashboardController extends Controller
 
         $billedItems = $canViewInvoices ? InvoiceItem::query()
             ->whereCompany((int) $companyId)
-            ->whereHas('invoice', fn ($invoice) => $invoice
+            ->whereIn('invoice_id', Invoice::query()->whereCompany()->select('id')
                 ->whereBetween('invoice_date', $range)
                 ->where('status', '!=', Invoice::STATUS_DRAFT))
             ->itemAttributes()
+            ->selectRaw('SUM(SUM(base_total)) OVER () as all_items_amount, COUNT(*) OVER () as item_group_count')
             ->orderByDesc('total_amount')
             ->orderBy('invoice_items.name')
+            ->limit(5)
+            ->toBase()
             ->get() : collect();
-        $billedBreakdown = $billedItems->take(5)
-            ->map(fn (InvoiceItem $item) => ['name' => $item->name, 'amount' => (int) $item->total_amount])
+        $billedBreakdown = $billedItems
+            ->map(fn ($item) => ['name' => $item->name, 'amount' => (int) $item->total_amount])
             ->values();
-        $otherItems = $billedItems->slice(5);
+        $itemTotals = $billedItems->first();
 
         $upcomingRecurring = BouncerFacade::can('view-recurring-invoice', RecurringInvoice::class)
             ? RecurringInvoice::query()->where('company_id', $companyId)
@@ -172,7 +175,9 @@ class DashboardController extends Controller
             'total_customer_count' => $customerCount,
             'customer_activity' => $customerActivity,
             'billed_items' => $billedBreakdown,
-            'other_billed_items' => $otherItems->isEmpty() ? null : (int) $otherItems->sum('total_amount'),
+            'other_billed_items' => ($itemTotals->item_group_count ?? 0) > $billedItems->count()
+                ? (int) $itemTotals->all_items_amount - $billedBreakdown->sum('amount')
+                : null,
             'upcoming_recurring' => $upcomingRecurring,
             'total_invoice_count' => (int) $invoiceTotals->invoice_count,
             'total_estimate_count' => $estimateCount,

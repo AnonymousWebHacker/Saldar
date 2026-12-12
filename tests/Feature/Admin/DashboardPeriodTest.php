@@ -4,6 +4,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Models\Invoice;
+use App\Domains\Sales\Models\InvoiceItem;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
@@ -180,4 +181,34 @@ test('an hourly dashboard preserves the accounting day and groups recorded local
         ->and($hourly['chart_data']['receipt_totals'][24])->toBe(300)
         ->and($daily['total_receipts'] - $before['total_receipts'])->toBe(1000)
         ->and($hourly['total_receipts'])->toBe($daily['total_receipts']);
+});
+
+test('the chart rounds legacy payments individually and keeps stored base amounts', function () {
+    $query = ['from_date' => '2026-06-15', 'to_date' => '2026-06-15'];
+    $before = periodDashboard($query);
+
+    foreach ([null, null, 7] as $baseAmount) {
+        periodPayment('2026-06-15', 1)->update([
+            'amount' => 3,
+            'exchange_rate' => 0.5,
+            'base_amount' => $baseAmount,
+        ]);
+    }
+
+    expect(periodDelta(periodDashboard($query), $before, 'receipt_totals'))->toBe([11]);
+});
+
+test('the product breakdown returns the top five names and includes credits in the remaining total', function () {
+    $invoice = periodInvoice('2026-06-15', 1000);
+    $invoice->update(['status' => Invoice::STATUS_SENT]);
+    $products = ['A' => 60, 'B' => 50, 'C' => 40, 'D' => 30, 'E' => 20, 'F' => 20, 'G' => -5];
+
+    foreach ($products as $name => $amount) {
+        InvoiceItem::factory()->create(['invoice_id' => $invoice->id, 'name' => $name, 'base_total' => $amount]);
+    }
+
+    $dashboard = periodDashboard(['from_date' => '2026-06-15', 'to_date' => '2026-06-15']);
+
+    expect(array_column($dashboard['billed_items'], 'name'))->toBe(['A', 'B', 'C', 'D', 'E'])
+        ->and($dashboard['other_billed_items'])->toBe(15);
 });

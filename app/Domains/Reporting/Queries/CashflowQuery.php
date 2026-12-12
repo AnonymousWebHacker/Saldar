@@ -19,10 +19,8 @@ use Illuminate\Database\Eloquent\Builder;
  * nets its sale back out. Net income is what came in less what went out; money
  * invoiced but not yet received is not part of it.
  *
- * Each series is one query over the whole period, summed into buckets here
- * rather than in SQL, so the count stays at three for any length of period and
- * no date function ties it to one database. A document dated with a time on a
- * bucket's last day lands in that bucket.
+ * Normal charts roll up stored amounts by document date before reading the
+ * results. Hourly charts use the recorded timestamp in the requested time zone.
  *
  * Every figure is scoped by whereCompany(), which reads the company header off
  * the current request.
@@ -58,7 +56,6 @@ class CashflowQuery
             ->when($customerId, fn (Builder $query) => $query->whereCustomer($customerId));
 
         $payments = Payment::query()
-            ->select(['amount', 'exchange_rate'])
             ->whereBetween('payment_date', $span)
             ->whereCompany()
             ->when($customerId, fn (Builder $query) => $query->whereCustomer($customerId));
@@ -69,7 +66,7 @@ class CashflowQuery
             ->when($customerId, fn (Builder $query) => $query->whereUser($customerId));
 
         $invoiceTotals = $this->bucket($period, $invoices, 'invoice_date', 'base_total', $hourlyTimezone);
-        $receiptTotals = $this->bucket($period, $payments, 'payment_date', 'base_amount', $hourlyTimezone);
+        $receiptTotals = $this->bucket($period, $payments, 'payment_date', 'base_amount', $hourlyTimezone, legacyPayments: true);
         $expenseTotals = $this->bucket($period, $expenses, 'expense_date', 'base_amount', $hourlyTimezone);
 
         if (! $customerId) {
@@ -121,27 +118,52 @@ class CashflowQuery
      *
      * @return list<int>
      */
-    private function bucket(ReportingPeriod $period, Builder $query, string $dateColumn, string $amountColumn, ?string $hourlyTimezone): array
-    {
+    private function bucket(
+        ReportingPeriod $period,
+        Builder $query,
+        string $dateColumn,
+        string $amountColumn,
+        ?string $hourlyTimezone,
+        bool $legacyPayments = false,
+    ): array {
         $sums = array_fill(0, $hourlyTimezone ? 25 : count($period->buckets()), 0);
-        $columns = $hourlyTimezone ? [$dateColumn, $amountColumn, 'created_at'] : [$dateColumn, $amountColumn];
+        $rows = $query->toBase();
+        $date = "DATE($dateColumn)";
 
-        // Plain rows: the models' appended attributes are not needed here
-        foreach ($query->toBase()->addSelect($columns)->cursor() as $row) {
-            $date = substr((string) $row->{$dateColumn}, 0, 10);
-            $index = $period->bucketIndex($date);
+        if ($hourlyTimezone) {
+            $rows->selectRaw("$date as document_date, $amountColumn as total, created_at");
+
+            if ($legacyPayments) {
+                $rows->addSelect('amount', 'exchange_rate')->selectRaw('1 as row_count');
+            }
+        } else {
+            $rows->selectRaw("$date as document_date, SUM($amountColumn) as total")
+                ->groupByRaw($date);
+
+            if ($legacyPayments) {
+                // Legacy rows are rounded individually before adding them to the chart.
+                $amount = "CASE WHEN $amountColumn IS NULL THEN amount END";
+                $rate = "CASE WHEN $amountColumn IS NULL THEN exchange_rate END";
+                $rows->selectRaw("$amount as amount, $rate as exchange_rate, COUNT(*) as row_count")
+                    ->groupByRaw("$amount, $rate");
+            }
+        }
+
+        foreach ($rows->cursor() as $row) {
+            $documentDate = $row->document_date;
+            $index = $period->bucketIndex($documentDate);
 
             if ($hourlyTimezone && $index !== null) {
                 $recorded = $row->created_at
                     ? CarbonImmutable::parse($row->created_at, config('app.timezone'))->setTimezone($hourlyTimezone)
                     : null;
-                $index = $recorded?->toDateString() === $date ? $recorded->hour : 24;
+                $index = $recorded?->toDateString() === $documentDate ? $recorded->hour : 24;
             }
 
             if ($index !== null) {
-                $amount = $row->{$amountColumn};
-                if ($amount === null && isset($row->amount)) {
-                    $amount = MoneyConversion::toBaseMinor($row->amount, $row->exchange_rate ?: 1);
+                $amount = $row->total;
+                if ($amount === null && $legacyPayments && isset($row->amount)) {
+                    $amount = MoneyConversion::toBaseMinor($row->amount, $row->exchange_rate ?: 1) * (int) $row->row_count;
                 }
                 $sums[$index] += (int) $amount;
             }
