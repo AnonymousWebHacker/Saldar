@@ -1,4 +1,21 @@
 {
+  "database_migration": {
+    "title": "Database migration",
+    "description": "Copy a SQLite backup to a dedicated PostgreSQL database. Saldar keeps using its current connection.",
+    "setup": "Available on SQLite installations when the server has a SQLite snapshot and a PostgreSQL destination configured.",
+    "connection": "Test connection",
+    "validate": "Validate migration",
+    "execute": "Copy to PostgreSQL",
+    "confirm": "I confirm that this dedicated destination is ready for the validated copy. Validation is valid for 15 minutes.",
+    "working": "Working…",
+    "connected": "Connected to PostgreSQL. You can now validate the migration.",
+    "validated": "Validation passed. The test copy was rolled back and the destination is empty.",
+    "copied": "Migration copy completed. Saldar is still using SQLite.",
+    "connection_error": "Could not connect to PostgreSQL. Check the server configuration.",
+    "copy_error": "The migration check or copy failed. No migration data was committed.",
+    "request_error": "Could not complete the request. Check the snapshot, server configuration and destination before retrying.",
+    "validation_required": "Validate the migration again before copying."
+  },
   "auth_shell": {
     "welcome": "Welcome back",
     "welcome_description": "Sign in to continue to your account",

@@ -1,4 +1,21 @@
 {
+  "database_migration": {
+    "title": "Migración de base de datos",
+    "description": "Copia un respaldo de SQLite a una base PostgreSQL dedicada. Saldar seguirá usando su conexión actual.",
+    "setup": "Disponible en instalaciones SQLite cuando el servidor tiene configurados un respaldo SQLite y un destino PostgreSQL.",
+    "connection": "Probar conexión",
+    "validate": "Validar migración",
+    "execute": "Copiar a PostgreSQL",
+    "confirm": "Confirmo que el destino está listo para recibir la copia validada. La validación dura 15 minutos.",
+    "working": "Procesando…",
+    "connected": "Conexión con PostgreSQL establecida. Ya puedes validar la migración.",
+    "validated": "Validación correcta. Se revirtió la copia de validación y el destino sigue vacío.",
+    "copied": "Copia completada. Saldar sigue usando SQLite.",
+    "connection_error": "No se pudo conectar con PostgreSQL. Revisa la configuración del servidor.",
+    "copy_error": "Falló la validación o la copia. Se revirtieron los cambios de la operación.",
+    "request_error": "No se pudo completar la solicitud. Revisa el respaldo, la configuración y el destino antes de reintentar.",
+    "validation_required": "Vuelve a validar la migración antes de copiar."
+  },
   "page_help": { "recurring_invoices": "Programa facturas con la frecuencia que necesites y decide cuándo generarlas y enviarlas." },
   "recurring_invoices": {
     "recurring": "Recurrente",

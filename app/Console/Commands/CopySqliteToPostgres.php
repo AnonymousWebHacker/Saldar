@@ -14,6 +14,7 @@ class CopySqliteToPostgres extends Command
     protected $signature = 'saldar:copy-sqlite-to-postgres
         {source : Path to a consistent SQLite backup}
         {--target=pgsql : Configured PostgreSQL connection}
+        {--validate : Rehearse the entire copy and roll it back}
         {--execute : Copy into the empty destination, after a successful preflight}';
 
     protected $description = 'Validate and copy a Saldar SQLite backup into an empty PostgreSQL schema';
@@ -35,6 +36,14 @@ class CopySqliteToPostgres extends Command
             return self::FAILURE;
         }
 
+        $validate = $this->option('validate');
+        $execute = $this->option('execute');
+        if ($validate && $execute) {
+            $this->error('Choose either --validate or --execute.');
+
+            return self::FAILURE;
+        }
+
         $table = null;
 
         try {
@@ -47,9 +56,8 @@ class CopySqliteToPostgres extends Command
             $postgres->exec('SET LOCAL search_path = public, pg_catalog');
 
             $tables = $this->matchingTables($sqlite, $postgres);
-            $execute = $this->option('execute');
 
-            if ($execute) {
+            if ($execute || $validate) {
                 $locked = array_map(fn ($name) => 'public.'.$this->identifier($name), array_keys($tables));
                 $postgres->exec('LOCK TABLE '.implode(', ', $locked).' IN ACCESS EXCLUSIVE MODE');
             }
@@ -63,7 +71,7 @@ class CopySqliteToPostgres extends Command
                 $counts[$table] = (int) $sqlite->query("SELECT COUNT(*) FROM $name")->fetchColumn();
             }
 
-            if (! $execute) {
+            if (! $execute && ! $validate) {
                 $postgres->rollBack();
                 $this->info(sprintf('Preflight passed: %d tables, %d rows. Use --execute to copy.', count($tables), array_sum($counts)));
 
@@ -84,6 +92,13 @@ class CopySqliteToPostgres extends Command
                 $postgres->exec("$constraint NOT DEFERRABLE");
             }
             $this->restartSequences($sqlite, $postgres);
+            if ($validate) {
+                $postgres->rollBack();
+                $this->info(sprintf('Validated %d tables and %d rows. The destination is still empty.', count($tables), array_sum($counts)));
+
+                return self::SUCCESS;
+            }
+
             $postgres->commit();
 
             $this->info(sprintf('Copied %d tables and %d rows. The application connection was not changed.', count($tables), array_sum($counts)));

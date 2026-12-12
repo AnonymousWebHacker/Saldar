@@ -2,6 +2,16 @@
 
 `saldar:copy-sqlite-to-postgres` copies a consistent SQLite snapshot into a dedicated, empty PostgreSQL database. Running it without `--execute` checks that the tables and columns match and that the destination contains no rows. The copy preserves IDs and the migration history, verifies row counts and foreign keys, and advances owned PostgreSQL sequences past the imported IDs and SQLite high-water marks. It leaves the active connection and the source file alone.
 
+## Administration → Settings → Backups
+
+On a self-hosted SQLite installation, **Database migration** uses the operator's configured backup and destination. Set `SQLITE_MIGRATION_SNAPSHOT` to the absolute path of a standalone SQLite backup readable by PHP, and `SQLITE_MIGRATION_POSTGRES_URL` to the dedicated PostgreSQL connection URL. Refresh Laravel's configuration cache after changing these settings. Keep the backup fixed through validation and execution, and keep the destination dedicated to the migration. The PostgreSQL connection defaults to requiring TLS for TCP connections.
+
+1. **Test connection** checks PostgreSQL connectivity.
+2. **Validate migration** rehearses the full copy, checks the data and constraints, and rolls the transaction back. It authorizes the same administrator to copy that backup to that destination for 15 minutes.
+3. **Copy to PostgreSQL** repeats the checks and commits the import. It leaves the running Saldar connection on SQLite.
+
+The buttons run synchronously. For a database whose import can exceed HTTP or PHP request limits, use Artisan with `--validate` and then `--execute`.
+
 ## Prepare and rehearse
 
 1. Back up the SQLite database using SQLite's backup facility. Keep the application key, storage, and module files and enablement configuration with the installation backup. Keep backups private.

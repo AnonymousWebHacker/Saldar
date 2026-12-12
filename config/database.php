@@ -39,7 +39,18 @@ return [
     |
     */
 
+    'migration_source' => env('SQLITE_MIGRATION_SNAPSHOT'),
+
     'connections' => [
+
+        'migration_pgsql' => [
+            'driver' => 'pgsql',
+            'url' => env('SQLITE_MIGRATION_POSTGRES_URL'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => 'require',
+        ],
 
         'sqlite' => [
             'driver' => 'sqlite',
