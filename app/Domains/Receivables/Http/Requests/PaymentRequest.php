@@ -51,7 +51,7 @@ class PaymentRequest extends FormRequest
             'allocations' => ['sometimes', 'array'],
             'allocations.*.invoice_id' => ['required', 'integer', 'distinct'],
             'allocations.*.amount' => ['required', 'integer', 'min:1'],
-            'payment_method_id' => ['nullable'],
+            'payment_method_id' => ['nullable', 'integer', Rule::exists('payment_methods', 'id')->where('company_id', $this->header('company'))],
             'notes' => ['nullable'],
             ...$this->customFieldRules(),
         ];
@@ -84,7 +84,9 @@ class PaymentRequest extends FormRequest
      */
     public function getPaymentPayload(): array
     {
-        return PaymentAttributes::fromInput($this->validated(), $this->header('company'), $this->user()->id);
+        $attributes = PaymentAttributes::fromInput($this->validated(), $this->header('company'), $this->user()->id);
+
+        return $this->isMethod('POST') ? [...$attributes, 'payment_source' => 'direct'] : $attributes;
     }
 
     /**

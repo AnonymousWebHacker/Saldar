@@ -143,7 +143,7 @@ class PaymentAllocationService
         }
 
         foreach ($invoices as $invoice) {
-            $this->invoiceBalanceUpdater->recalculate($invoice);
+            $this->invoiceBalanceUpdater->recalculate($invoice, $invoiceIds->contains($invoice->id) ? (int) $payment->id : null);
         }
     }
 

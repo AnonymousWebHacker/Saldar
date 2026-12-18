@@ -197,6 +197,28 @@ class Payment extends Model implements HasMedia
     /**
      * How the money was taken, when it was recorded.
      */
+    public function processorLabel(): ?string
+    {
+        return $this->payment_processor === 'mercado_pago' ? 'Mercado Pago' : $this->payment_processor;
+    }
+
+    public function methodLabel(): ?string
+    {
+        if ($this->payment_method_label) {
+            return $this->payment_method_label;
+        }
+
+        $details = array_filter(array_unique([$this->payment_method_code, $this->payment_method_type]));
+        if ($details !== []) {
+            return implode(' · ', array_map(
+                fn (string $value) => ucfirst(str_replace('_', ' ', $value)),
+                $details,
+            ));
+        }
+
+        return $this->paymentMethod?->name;
+    }
+
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');

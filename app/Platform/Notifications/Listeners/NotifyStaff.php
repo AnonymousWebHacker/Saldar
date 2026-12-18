@@ -245,7 +245,7 @@ class NotifyStaff
      */
     public function paymentRecorded(PaymentRecorded $event): void
     {
-        $payment = Payment::query()->with(['customer', 'currency'])->find($event->paymentId);
+        $payment = Payment::query()->with(['customer', 'currency', 'paymentMethod'])->find($event->paymentId);
 
         if ($payment === null) {
             return;
@@ -262,8 +262,11 @@ class NotifyStaff
                 'number' => (string) $payment->payment_number,
                 'amount' => $this->money($payment->amount, $payment->currency),
                 'member' => (string) $actor?->name,
+                ...$this->paymentChannelParams($payment),
             ],
-            variant: $actor ? 'recorded' : 'online',
+            variant: $actor
+                ? ($payment->methodLabel() ? 'recorded_method' : 'recorded')
+                : ($this->paymentChannelVariant($payment) ?? 'online'),
             url: "/admin/payments/{$payment->id}/view",
         ), except: $actor ? [(int) $actor->id] : [], preferredType: $event->settledSingleInvoice ? 'invoice_paid' : null);
     }
@@ -276,6 +279,9 @@ class NotifyStaff
             return;
         }
 
+        $payment = $event->paymentId === null ? null : Payment::query()->with('paymentMethod')
+            ->where('company_id', $event->companyId)->find($event->paymentId);
+
         $this->center->send(new NotificationMessage(
             type: 'invoice_paid',
             companyId: $event->companyId,
@@ -284,9 +290,28 @@ class NotifyStaff
                 'customer' => (string) $invoice->customer?->name,
                 'number' => (string) $invoice->invoice_number,
                 'amount' => $this->money($invoice->total, $invoice->currency),
+                ...$this->paymentChannelParams($payment),
             ],
+            variant: $this->paymentChannelVariant($payment),
             url: "/admin/invoices/{$invoice->id}/view",
         ));
+    }
+
+    private function paymentChannelParams(?Payment $payment): array
+    {
+        return [
+            'method' => (string) $payment?->methodLabel(),
+            'processor' => (string) $payment?->processorLabel(),
+        ];
+    }
+
+    private function paymentChannelVariant(?Payment $payment): ?string
+    {
+        if ($payment?->processorLabel()) {
+            return $payment->methodLabel() ? 'processor_method' : 'processor';
+        }
+
+        return $payment?->methodLabel() ? 'method' : null;
     }
 
     public function invoiceBecameOverdue(InvoiceBecameOverdue $event): void

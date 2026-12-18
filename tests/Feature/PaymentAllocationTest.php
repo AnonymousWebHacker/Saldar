@@ -225,7 +225,7 @@ test('customer credit can be applied atomically to multiple invoices', function 
 test('creating payments does not authorize reallocating existing customer credit', function () {
     $invoice = allocatableInvoice(100);
     $payment = allocationPayment($invoice, 100);
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'user']);
     $user->companies()->attach($invoice->company_id);
 
     BouncerFacade::scope()->to($invoice->company_id);

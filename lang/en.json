@@ -932,6 +932,7 @@
     "action": "Action",
     "payment_number": "Payment Number",
     "payment_mode": "Payment Mode",
+    "payment_processor": "Payment processor",
     "invoice": "Invoice",
     "note": "Note",
     "add_payment": "Add Payment",
@@ -3004,13 +3005,20 @@
         "description": "A customer pays online, or a colleague records a payment.",
         "title": "Payment {number} received",
         "body_online": "{customer} paid {amount} online (payment {number}).",
-        "body_recorded": "{member} recorded a payment of {amount} from {customer} (payment {number})."
+        "body_recorded": "{member} recorded a payment of {amount} from {customer} (payment {number}).",
+        "body_recorded_method": "{member} recorded a payment of {amount} from {customer} with {method}.",
+        "body_processor_method": "{customer} paid {amount} with {method}, processed by {processor}.",
+        "body_processor": "{customer} paid {amount} through {processor}.",
+        "body_method": "{customer} paid {amount} with {method}."
       },
       "invoice_paid": {
         "label": "Invoice paid in full",
         "description": "An invoice has nothing left to pay.",
         "title": "Invoice {number} paid",
-        "body": "Invoice {number} for {customer} is paid in full ({amount})."
+        "body": "Invoice {number} for {customer} is paid in full ({amount}).",
+        "body_processor_method": "{customer} settled the invoice with {method}, processed by {processor}.",
+        "body_processor": "{customer} settled the invoice through {processor}.",
+        "body_method": "{customer} settled the invoice with {method}."
       },
       "invoice_overdue": {
         "label": "Invoice overdue",

@@ -17,8 +17,8 @@ class SalesInvoiceBalanceUpdater implements InvoiceBalanceUpdater
         return $this->invoiceBalanceService->creditedTotal($invoice);
     }
 
-    public function recalculate(Invoice $invoice): void
+    public function recalculate(Invoice $invoice, ?int $paymentId = null): void
     {
-        $this->invoiceBalanceService->recalculate($invoice);
+        $this->invoiceBalanceService->recalculate($invoice, $paymentId);
     }
 }

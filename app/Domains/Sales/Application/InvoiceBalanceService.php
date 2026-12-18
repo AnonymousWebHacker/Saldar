@@ -23,7 +23,7 @@ class InvoiceBalanceService
      * Recalculate an invoice exclusively from durable credits and payment
      * allocations. Callers that change allocations must hold the invoice lock.
      */
-    public function recalculate(Invoice $invoice): void
+    public function recalculate(Invoice $invoice, ?int $paymentId = null): void
     {
         $allocated = $this->allocatedTotal($invoice);
         $credited = $this->creditedTotal($invoice);
@@ -55,7 +55,7 @@ class InvoiceBalanceService
         $invoice->save();
 
         if ($newlyPaid) {
-            DB::afterCommit(fn () => InvoicePaid::dispatch((int) $invoice->id, (int) $invoice->company_id));
+            DB::afterCommit(fn () => InvoicePaid::dispatch((int) $invoice->id, (int) $invoice->company_id, $paymentId));
         }
     }
 }

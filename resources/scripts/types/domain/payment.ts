@@ -33,6 +33,14 @@ export interface Payment {
   unique_hash: string
   company_id: number
   payment_method_id: number | null
+  payment_source?: 'direct' | 'gateway' | null
+  payment_processor?: string | null
+  payment_processor_label?: string | null
+  payment_method_code?: string | null
+  payment_method_type?: string | null
+  payment_method_label?: string | null
+  payment_method_display?: string | null
+  provider_transaction_id?: string | null
   creator_id: number
   customer_id: number
   exchange_rate: number

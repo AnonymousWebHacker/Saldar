@@ -165,6 +165,12 @@
               </router-link>
               <span v-else class="font-medium text-heading">{{ $t('payments.payment') }}</span>
               <span v-if="allocation.payment?.formatted_payment_date" class="block mt-0.5 text-xs text-muted">{{ allocation.payment.formatted_payment_date }}</span>
+              <span v-if="allocation.payment?.payment_method_label" class="block mt-0.5 text-xs text-muted">
+                {{ $t('payments.payment_mode') }} · {{ allocation.payment.payment_method_label }}
+              </span>
+              <span v-if="allocation.payment?.payment_processor_label" class="block mt-0.5 text-xs text-muted">
+                {{ $t('payments.payment_processor') }} · {{ allocation.payment.payment_processor_label }}
+              </span>
             </div>
             <BaseFormatMoney :amount="allocation.amount" :currency="invoiceData.customer?.currency" class="font-medium text-heading" />
           </div>

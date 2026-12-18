@@ -401,7 +401,15 @@ test('create payment with invoice', function () {
         ]],
     ]);
 
-    postJson('api/v1/payments', $payment)->assertOk();
+    postJson('api/v1/payments', [
+        ...$payment,
+        'payment_source' => 'gateway',
+        'payment_processor' => 'mercado_pago',
+        'provider_transaction_id' => 'spoofed',
+    ])->assertOk()
+        ->assertJsonPath('data.payment_source', 'direct')
+        ->assertJsonPath('data.payment_processor', null)
+        ->assertJsonPath('data.provider_transaction_id', null);
 
     $this->assertDatabaseHas('customer_payments', [
         'payment_number' => $payment['payment_number'],

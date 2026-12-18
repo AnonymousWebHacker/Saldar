@@ -42,7 +42,10 @@
           {{ currentPayment.formatted_payment_date }}
         </BaseStat>
         <BaseStat :label="$t('payments.payment_mode')">
-          {{ currentPayment.payment_method?.name || '-' }}
+          {{ currentPayment.payment_method_display || currentPayment.payment_method?.name || '-' }}
+          <span v-if="currentPayment.payment_processor_label" class="block text-xs text-muted">
+            {{ $t('payments.payment_processor') }} · {{ currentPayment.payment_processor_label }}
+          </span>
         </BaseStat>
         <BaseStat v-if="allocatedInvoices.length" :label="$t('payments.invoice')">
           <template v-for="(invoice, index) in allocatedInvoices" :key="invoice.id">

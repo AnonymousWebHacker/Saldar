@@ -8,5 +8,5 @@ interface InvoiceBalanceUpdater
 {
     public function creditedTotal(Invoice $invoice): int;
 
-    public function recalculate(Invoice $invoice): void;
+    public function recalculate(Invoice $invoice, ?int $paymentId = null): void;
 }

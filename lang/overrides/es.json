@@ -172,7 +172,7 @@
   "invoices": { "one_time": "Puntuales", "paid_status": "Estado de pago" },
   "members": { "edit_member": "Editar miembro", "updated_message": "Miembro actualizado" },
   "customers": { "full_name": "Nombre y apellidos", "applied": "Importe aplicado" },
-  "payments": { "unapplied_credit": "Crédito sin aplicar" },
+  "payments": { "unapplied_credit": "Crédito sin aplicar", "payment_processor": "Procesador del pago" },
   "inbox": {
     "title": "Notificaciones",
     "open_panel": "Notificaciones, {count} sin leer",
@@ -272,13 +272,20 @@
         "description": "Se recibe un pago en línea o un miembro registra un abono.",
         "title": "Pago {number} recibido",
         "body_online": "{customer} pagó {amount} en línea.",
-        "body_recorded": "{member} registró un pago de {amount} de {customer}."
+        "body_recorded": "{member} registró un pago de {amount} de {customer}.",
+        "body_recorded_method": "{member} registró un pago de {amount} de {customer} con {method}.",
+        "body_processor_method": "{customer} pagó {amount} con {method}. Procesado por {processor}.",
+        "body_processor": "{customer} pagó {amount} a través de {processor}.",
+        "body_method": "{customer} pagó {amount} con {method}."
       },
       "invoice_paid": {
         "label": "Factura pagada",
         "description": "La factura queda sin saldo pendiente.",
         "title": "Factura {number} pagada",
-        "body": "Se liquidó el saldo de {customer} por {amount}."
+        "body": "Se liquidó el saldo de {customer} por {amount}.",
+        "body_processor_method": "{customer} liquidó la factura con {method}. Procesado por {processor}.",
+        "body_processor": "{customer} liquidó la factura a través de {processor}.",
+        "body_method": "{customer} liquidó la factura con {method}."
       },
       "invoice_overdue": {
         "label": "Factura vencida",

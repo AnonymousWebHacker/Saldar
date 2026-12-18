@@ -259,6 +259,8 @@ class InvoiceResource extends JsonResource
         return [
             'id' => $allocation->payment->id,
             'payment_number' => $allocation->payment->payment_number,
+            'payment_method_label' => $allocation->payment->methodLabel(),
+            'payment_processor_label' => $allocation->payment->processorLabel(),
             'formatted_payment_date' => $allocation->payment->formattedPaymentDate,
         ];
     }

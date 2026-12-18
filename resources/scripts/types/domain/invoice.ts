@@ -14,6 +14,8 @@ export interface InvoicePaymentAllocation {
     id: number
     payment_number: string
     formatted_payment_date?: string
+    payment_method_label?: string | null
+    payment_processor_label?: string | null
   }
 }
 

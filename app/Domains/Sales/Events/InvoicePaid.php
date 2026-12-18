@@ -15,5 +15,6 @@ class InvoicePaid
     public function __construct(
         public readonly int $invoiceId,
         public readonly int $companyId,
+        public readonly ?int $paymentId = null,
     ) {}
 }
