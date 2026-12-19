@@ -176,3 +176,15 @@ hour** so the chart and daily totals still reconcile.
 When an online payment fully settles one invoice, staff who subscribe to both
 notices receive **Invoice paid** on their shared channels. The payment notice
 still goes to recipients and channels that only receive payment updates.
+
+### Customer checkout and automatic receipts
+
+With a compatible payment gateway connected, invoice emails can link to the
+customer's invoice page and attach its PDF. The pay button starts checkout
+from that page after the customer chooses to pay.
+
+To enable automatic customer receipts for confirmed gateway payments, set
+`GATEWAY_RECEIPT_COMPANY_IDS` to a comma-separated list of company IDs. The
+setting is empty by default. The receipt uses the company's payment email and
+PDF attachment settings. For sandbox validation, use an isolated capture
+transport and a company configured to use that transport.

@@ -13,10 +13,13 @@ use App\Domains\Receivables\Contracts\PaymentEmailSender;
 use App\Domains\Receivables\Contracts\PaymentExchangeRateRecorder;
 use App\Domains\Receivables\Contracts\PaymentNumberAssigner;
 use App\Domains\Receivables\Contracts\PaymentPdfDataProvider;
+use App\Domains\Receivables\Events\PaymentRecorded;
+use App\Domains\Receivables\Listeners\SendGatewayReceipt;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentMethod;
 use App\Domains\Receivables\Policies\PaymentMethodPolicy;
 use App\Domains\Receivables\Policies\PaymentPolicy;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,6 +39,8 @@ class ReceivablesServiceProvider extends ServiceProvider
         $this->commands([
             RestoreLegacyPaymentLinks::class,
         ]);
+
+        Event::listen(PaymentRecorded::class, SendGatewayReceipt::class);
 
         Gate::policy(Payment::class, PaymentPolicy::class);
         Gate::policy(PaymentMethod::class, PaymentMethodPolicy::class);

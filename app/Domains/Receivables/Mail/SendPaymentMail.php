@@ -40,6 +40,9 @@ class SendPaymentMail extends Mailable
         $data
     ) {
         $this->data = $data;
+        if (! empty($data['locale'])) {
+            $this->locale($data['locale']);
+        }
     }
 
     /**

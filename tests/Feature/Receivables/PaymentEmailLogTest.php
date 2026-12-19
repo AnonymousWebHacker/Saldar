@@ -2,11 +2,13 @@
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Receivables\Application\PaymentService;
+use App\Domains\Receivables\Events\PaymentRecorded;
 use App\Domains\Receivables\Mail\SendPaymentMail;
 use App\Domains\Receivables\Models\Payment;
 use App\Platform\Mail\Models\EmailLog;
 use App\Platform\Persistence\ModelIdentityMap;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
 
 use function Pest\Laravel\getJson;
 
@@ -66,4 +68,35 @@ test('the Spanish customer receipt includes the verified method and processor', 
     $this->actingAs($payment->customer, 'customer')->get('/payments/pdf/'.$payment->unique_hash.'?preview')->assertOk()
         ->assertSee('Mastercard de crédito')
         ->assertSee('Procesador del pago');
+});
+
+test('a completed gateway payment sends one automatic receipt to the capture transport', function () {
+    config(['mail.default' => 'array', 'mail.from.address' => 'billing@example.test']);
+    $payment = Payment::factory()->create([
+        'payment_source' => 'gateway',
+        'payment_processor' => 'mercado_pago',
+        'payment_method_code' => 'account_money',
+        'payment_method_type' => 'account_money',
+        'provider_transaction_id' => 'sandbox-operation',
+    ]);
+    $payment->customer->update(['email' => 'customer@example.test']);
+    CompanySetting::setSettings([
+        'language' => 'es',
+        'payment_email_attachment' => 'YES',
+        'use_custom_mail_config' => 'NO',
+    ], $payment->company_id);
+    config(['payment_receipts.gateway_companies' => [(string) $payment->company_id]]);
+    $transport = Mail::mailer('array')->getSymfonyTransport();
+
+    PaymentRecorded::dispatch($payment->id, $payment->company_id, null);
+    expect($transport->messages())->toHaveCount(0);
+
+    PaymentRecorded::dispatch($payment->id, $payment->company_id, null, true);
+    PaymentRecorded::dispatch($payment->id, $payment->company_id, null, true);
+
+    $message = $transport->messages()->sole()->getOriginalMessage();
+    expect($payment->emailLogs()->count())->toBe(1)
+        ->and($message->getSubject())->toBe('Recibo de pago')
+        ->and($message->getHtmlBody())->toContain('Saldo de Mercado Pago', 'Procesador del pago')
+        ->and($message->getAttachments())->toHaveCount(1);
 });
