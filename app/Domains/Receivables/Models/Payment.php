@@ -202,10 +202,22 @@ class Payment extends Model implements HasMedia
         return $this->payment_processor === 'mercado_pago' ? 'Mercado Pago' : $this->payment_processor;
     }
 
-    public function methodLabel(): ?string
+    public function methodLabel(?string $locale = null): ?string
     {
         if ($this->payment_method_label) {
             return $this->payment_method_label;
+        }
+
+        if ($this->payment_processor === 'mercado_pago') {
+            $label = match ([$this->payment_method_code, $this->payment_method_type]) {
+                ['master', 'credit_card'], ['mastercard', 'credit_card'] => 'mastercard_credit',
+                ['account_money', 'account_money'], ['account_money', null] => 'account_money',
+                default => null,
+            };
+
+            if ($label !== null) {
+                return __('payment_receipt.'.$label, [], $locale);
+            }
         }
 
         $details = array_filter(array_unique([$this->payment_method_code, $this->payment_method_type]));

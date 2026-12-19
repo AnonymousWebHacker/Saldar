@@ -342,8 +342,14 @@
                     <tr>
                         <td class="attribute-label">@lang('pdf_payment_mode')</td>
                         <td class="attribute-value">
-                            &nbsp;{{ $payment->paymentMethod ? $payment->paymentMethod->name : '-' }}</td>
+                            &nbsp;{{ $payment->methodLabel() ?? '-' }}</td>
                     </tr>
+                    @if ($processor = $payment->processorLabel())
+                        <tr>
+                            <td class="attribute-label">@lang('payment_receipt.processor')</td>
+                            <td class="attribute-value"> &nbsp;{{ $processor }}</td>
+                        </tr>
+                    @endif
                     @php($showAppliedAmounts = $payment->allocations->count() > 1 || (int) $payment->allocations->sum('amount') !== (int) $payment->amount)
                     @foreach ($payment->allocations as $allocation)
                         @if ($allocation->invoice && $allocation->invoice->invoice_number)

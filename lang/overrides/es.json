@@ -169,7 +169,7 @@
       "company_delete_error": "No se pudo eliminar la empresa."
     }
   },
-  "invoices": { "one_time": "Puntuales", "paid_status": "Estado de pago" },
+  "invoices": { "allocated_payments": "Pagos aplicados", "one_time": "Puntuales", "paid_status": "Estado de pago" },
   "members": { "edit_member": "Editar miembro", "updated_message": "Miembro actualizado" },
   "customers": { "full_name": "Nombre y apellidos", "applied": "Importe aplicado" },
   "payments": { "unapplied_credit": "Crédito sin aplicar", "payment_processor": "Procesador del pago" },

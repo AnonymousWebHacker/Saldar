@@ -180,6 +180,15 @@ class PaymentService implements PaymentPdfDataProvider
         $data['company'] = Company::find($payment->company_id);
         $data['body'] = $payment->getEmailBody($data['body']);
         $data['attach']['data'] = ($payment->getEmailAttachmentSetting()) ? $this->getPdfData($payment) : null;
+        if ($payment->payment_processor) {
+            $locale = CompanySetting::getSetting('language', $payment->company_id) ?: app()->getLocale();
+            $data['gateway'] = [
+                'method' => $payment->methodLabel($locale),
+                'processor' => $payment->processorLabel(),
+                'method_heading' => __('payment_receipt.method', [], $locale),
+                'processor_heading' => __('payment_receipt.processor', [], $locale),
+            ];
+        }
 
         return $data;
     }
