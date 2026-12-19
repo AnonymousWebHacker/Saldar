@@ -2,12 +2,15 @@
 
 namespace App\Domains\Sales\Http\Controllers\CustomerPortal;
 
+use App\Domains\Sales\Application\InvoicePaymentLinks;
+use App\Domains\Sales\Application\InvoiceService;
 use App\Domains\Sales\Events\InvoiceViewed;
 use App\Domains\Sales\Http\Resources\CustomerPortal\InvoiceResource;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
 use App\Platform\Mail\Models\EmailLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 
 class InvoicePdfController extends Controller
 {
@@ -38,9 +41,27 @@ class InvoicePdfController extends Controller
      * Serve the same document as JSON for the viewer shell, in the trimmed
      * portal shape.
      */
-    public function getInvoice(EmailLog $emailLog)
+    public function getInvoice(EmailLog $emailLog, InvoiceService $invoices)
     {
-        return InvoiceResource::make($this->documentBehind($emailLog));
+        $invoice = $this->documentBehind($emailLog);
+        $data = InvoiceResource::make($invoice)->resolve();
+        $data['customer_checkout_available'] = $data['payment_link_url'] === null
+            && $invoices->customerCheckoutAvailable($invoice);
+
+        return response()->json(['data' => $data])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function checkout(EmailLog $emailLog, InvoiceService $invoices)
+    {
+        $invoice = $this->documentBehind($emailLog);
+        abort_unless($invoices->customerCheckoutAvailable($invoice)
+            && app(InvoicePaymentLinks::class)->forInvoice($invoice) === null, 409);
+
+        $url = Event::until('invoiceshelf.invoice.start-customer-checkout', [$invoice]);
+        abort_unless(is_string($url) && InvoicePaymentLinks::isWebUrl($url)
+            && parse_url($url, PHP_URL_SCHEME) === 'https', 503);
+
+        return response()->json(['checkout_url' => $url])->header('Cache-Control', 'private, no-store');
     }
 
     /**

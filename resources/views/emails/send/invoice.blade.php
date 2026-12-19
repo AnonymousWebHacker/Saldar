@@ -33,7 +33,11 @@
             <p style="margin: 12px 0 0;">@lang('invoice_mail.attachment')</p>
         @endif
 
-        @if(!empty($data['payment_link']))
+        @if(!empty($data['public_checkout']))
+            @component('mail::button', ['url' => $data['url'], 'color' => 'primary'])
+                @lang('invoice_mail.view_and_pay')
+            @endcomponent
+        @elseif(!empty($data['payment_link']))
             @if(!empty($data['payment_label']))
                 <p style="margin: 8px 0 0;">@lang('invoice_mail.yape_simulation')</p>
             @endif

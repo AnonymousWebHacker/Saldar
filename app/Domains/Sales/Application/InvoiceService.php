@@ -228,6 +228,17 @@ class InvoiceService implements InvoicePdfDataProvider
         return true;
     }
 
+    public function customerCheckoutAvailable(Invoice $invoice, bool $forEmail = false): bool
+    {
+        return ! $invoice->isCreditNote()
+            && (int) $invoice->due_amount > 0
+            && $invoice->paid_status !== Invoice::STATUS_PAID
+            && in_array($invoice->status, $forEmail
+                ? [Invoice::STATUS_DRAFT, Invoice::STATUS_SENT, Invoice::STATUS_VIEWED]
+                : [Invoice::STATUS_SENT, Invoice::STATUS_VIEWED], true)
+            && Event::until('invoiceshelf.invoice.customer-checkout-available', [$invoice, $forEmail]) === true;
+    }
+
     public function sendInvoiceData(Invoice $invoice, array $data, ?string $paymentLabel = null, bool $preview = false): array
     {
         $data['invoice'] = $invoice->toArray();
@@ -237,7 +248,10 @@ class InvoiceService implements InvoicePdfDataProvider
         $data['body'] = $invoice->getEmailString($data['body']);
         $data['payment_link'] = $preview && $paymentLabel !== null ? '#' : $this->paymentLinks->forInvoice($invoice);
         $data['payment_label'] = $paymentLabel;
-        $data['has_attachment'] = $paymentLabel !== null || $invoice->getEmailAttachmentSetting();
+        $data['public_checkout'] = $paymentLabel === null
+            && $data['payment_link'] === null
+            && $this->customerCheckoutAvailable($invoice, forEmail: true);
+        $data['has_attachment'] = $paymentLabel !== null || $data['public_checkout'] || $invoice->getEmailAttachmentSetting();
         $data['attach']['data'] = ! $preview && $data['has_attachment']
             ? $this->getPdfData($invoice)
             : null;

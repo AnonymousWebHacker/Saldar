@@ -585,6 +585,7 @@
     "send_estimate": "Send Estimate",
     "resend_estimate": "Resend Estimate",
     "record_payment": "Record Payment",
+    "checkout_unavailable": "Could not open checkout. Check the invoice balance and try again.",
     "allocated_payments": "Allocated Payments",
     "add_estimate": "Add Estimate",
     "save_estimate": "Save Estimate",

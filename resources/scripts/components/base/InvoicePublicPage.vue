@@ -19,6 +19,7 @@ interface InvoicePublicData {
   paid_status: string
   total: number
   formatted_notes?: string | null
+  customer_checkout_available?: boolean
   payment_module_enabled?: boolean
   payment_link_url?: string | null
   currency?: Currency
@@ -27,6 +28,8 @@ interface InvoicePublicData {
 }
 
 const invoiceData = ref<InvoicePublicData | null>(null) as Ref<InvoicePublicData | null>
+const checkoutPending = ref(false)
+const checkoutFailed = ref(false)
 const route = useRoute()
 const router = useRouter()
 
@@ -56,6 +59,21 @@ const customerLogo = computed<string | false>(() => {
 })
 
 const pageTitle: ComputedRef<string> = computed(() => invoiceData.value?.invoice_number ?? '')
+
+async function startCheckout(): Promise<void> {
+  checkoutPending.value = true
+  checkoutFailed.value = false
+
+  try {
+    const hash = encodeURIComponent(String(route.params.hash))
+    const { data } = await client.post<{ checkout_url: string }>(`/customer/invoices/${hash}/checkout`)
+    window.location.assign(data.checkout_url)
+  } catch {
+    checkoutFailed.value = true
+    checkoutPending.value = false
+    await loadInvoice().catch(() => undefined)
+  }
+}
 
 function payInvoice(): void {
   const resolved = router.resolve({ name: 'invoice.pay' })
@@ -115,7 +133,17 @@ function payInvoice(): void {
             </a>
 
             <BaseButton
-              v-if="
+              v-if="invoiceData?.customer_checkout_available"
+              :disabled="checkoutPending"
+              variant="primary"
+              class="justify-center"
+              @click="startCheckout"
+            >
+              {{ $t('general.pay_invoice') }}
+            </BaseButton>
+
+            <BaseButton
+              v-else-if="
                 invoiceData &&
                 invoiceData.paid_status !== 'PAID' &&
                 invoiceData.payment_module_enabled
@@ -142,6 +170,10 @@ function payInvoice(): void {
           </div>
         </template>
       </BasePageHeader>
+
+      <p v-if="checkoutFailed" role="alert" class="my-3 text-alert-error-text">
+        {{ $t('invoices.checkout_unavailable') }}
+      </p>
 
       <InvoiceInformationCard :invoice="invoiceData" />
 

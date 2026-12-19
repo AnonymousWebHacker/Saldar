@@ -15,6 +15,7 @@ use App\Platform\Mail\Contracts\EmailLogWriter;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 
@@ -203,7 +204,7 @@ test('the invoice email has a Pay Online button', function () {
         'body' => 'Here it is.',
     ]))->assertOk()->getContent();
 
-    expect($html)->toContain('Pay Online')->toContain('href="'.e(PAYMENT_FILLED_LINK).'"');
+    expect($html)->toContain('Pay online')->toContain('href="'.e(PAYMENT_FILLED_LINK).'"');
 });
 
 test('a payment reminder carries the link too', function () {
@@ -245,4 +246,51 @@ test('a copy of an invoice does not keep its link', function () {
     $copy = postJson("api/v1/invoices/{$invoice->id}/clone")->assertCreated()->json('data');
 
     expect(Invoice::query()->findOrFail($copy['id'])->payment_link)->toBeNull();
+});
+
+test('the gateway CTA opens the emailed invoice and a separate POST starts checkout', function () {
+    Mail::fake();
+    $invoice = invoiceWithBalance($this);
+    $attempts = 0;
+
+    Event::listen('invoiceshelf.invoice.customer-checkout-available', fn (Invoice $document) => $invoice->is($document) ?: null);
+    Event::listen('invoiceshelf.invoice.start-customer-checkout', function (Invoice $document) use ($invoice, &$attempts) {
+        expect($document->is($invoice))->toBeTrue();
+        $attempts++;
+
+        return 'https://pay.example.test/session/sandbox';
+    });
+
+    postJson("/api/v1/invoices/{$invoice->id}/send", [
+        'from' => 'billing@example.test',
+        'to' => 'pay@globex.test',
+        'subject' => 'Invoice for your membership',
+        'body' => 'Your invoice is ready.',
+    ])->assertOk();
+
+    $mail = Mail::sent(SendInvoiceMail::class)->sole();
+    expect($mail->data['attach']['data']->output())->toStartWith('%PDF-');
+    $html = $mail->render();
+
+    expect($html)->toContain('View and pay', $mail->data['url'])
+        ->not->toContain('https://pay.example.test/session/sandbox');
+
+    $path = parse_url($mail->data['url'], PHP_URL_PATH);
+    $token = basename($path);
+
+    get($path)->assertOk();
+    getJson("/customer/invoices/{$token}")->assertOk()
+        ->assertJsonPath('data.customer_checkout_available', true);
+    expect($attempts)->toBe(0);
+
+    postJson('/customer/invoices/invalid-token/checkout')->assertNotFound();
+    postJson("/customer/invoices/{$token}/checkout")->assertOk()
+        ->assertJsonPath('checkout_url', 'https://pay.example.test/session/sandbox');
+    expect($attempts)->toBe(1);
+
+    $invoice->forceFill(['paid_status' => Invoice::STATUS_PAID, 'due_amount' => 0])->save();
+    getJson("/customer/invoices/{$token}")->assertOk()
+        ->assertJsonPath('data.customer_checkout_available', false);
+    postJson("/customer/invoices/{$token}/checkout")->assertConflict();
+    expect($attempts)->toBe(1);
 });
