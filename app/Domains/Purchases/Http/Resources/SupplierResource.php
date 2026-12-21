@@ -13,6 +13,15 @@ class SupplierResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        if ($request->attributes->getBoolean('purchases.table')) {
+            return [
+                'id' => (int) $this->id,
+                'name' => (string) $this->name,
+                'enabled' => (bool) $this->enabled,
+                'email' => $this->email === null ? null : (string) $this->email,
+            ];
+        }
+
         return [
             'id' => (int) $this->id,
             'fields' => CustomFieldValueResource::collection($this->whenLoaded('fields')),

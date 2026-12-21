@@ -12,6 +12,19 @@ class SupplierPaymentResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        if ($request->attributes->getBoolean('purchases.table')) {
+            return [
+                'id' => (int) $this->id,
+                'number' => (string) $this->number,
+                'payment_date' => (string) $this->payment_date,
+                'status' => (string) $this->status,
+                'amount' => (int) $this->amount,
+                'available_amount' => (int) $this->available_amount,
+                'supplier' => $this->supplier ? ['id' => (int) $this->supplier->id, 'name' => (string) $this->supplier->name] : null,
+                'currency' => new CurrencyResource($this->whenLoaded('currency')),
+            ];
+        }
+
         return [
             'id' => (int) $this->id,
             'supplier_id' => (int) $this->supplier_id,

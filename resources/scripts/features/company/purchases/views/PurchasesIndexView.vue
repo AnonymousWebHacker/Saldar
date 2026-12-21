@@ -27,7 +27,9 @@
         ><BaseInput v-model="filters.search" type="search"
       /></BaseInputGroup>
       <BaseInputGroup
-        v-if="kind !== 'suppliers' && user.hasAbilities('view-supplier')"
+        v-if="
+          showFilters && kind !== 'suppliers' && user.hasAbilities('view-supplier')
+        "
         :label="$t('purchases.supplier')"
       >
         <BaseMultiselect
@@ -337,7 +339,11 @@ function rowLink(row: RowData) {
   return `/admin/${props.kind}/${row.id}/view${props.mode ? `?mode=${props.mode}` : ''}`
 }
 async function searchSuppliers(search = '') {
-  const rows = await purchaseService.suppliers(search)
+  const { data: rows } = await purchaseService.list('suppliers', {
+    search,
+    limit: 100,
+    view: 'table',
+  })
   if (
     filters.supplier_id &&
     !search &&
@@ -355,6 +361,9 @@ async function fetchData({ page }: { page: number }) {
     const result = await purchaseService.list(props.kind, {
       page,
       limit: 20,
+      view: ['bills', 'supplier-payments', 'suppliers'].includes(props.kind)
+        ? 'table'
+        : undefined,
       search: filters.search,
       supplier_id: filters.supplier_id,
       status: settlement ? '' : filters.status,

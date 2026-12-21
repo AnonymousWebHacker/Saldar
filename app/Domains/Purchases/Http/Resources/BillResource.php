@@ -15,6 +15,20 @@ class BillResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        if ($request->attributes->getBoolean('purchases.table')) {
+            return [
+                'id' => (int) $this->id,
+                'number' => (string) $this->number,
+                'due_date' => (string) $this->due_date,
+                'status' => (string) $this->status,
+                'total' => (int) $this->total,
+                'due_amount' => (int) $this->due_amount,
+                'settlement_status' => (string) $this->settlement_status,
+                'supplier' => $this->supplier ? ['id' => (int) $this->supplier->id, 'name' => (string) $this->supplier->name] : null,
+                'currency' => new CurrencyResource($this->whenLoaded('currency')),
+            ];
+        }
+
         return [
             'id' => (int) $this->id,
             'fields' => CustomFieldValueResource::collection($this->whenLoaded('fields')),

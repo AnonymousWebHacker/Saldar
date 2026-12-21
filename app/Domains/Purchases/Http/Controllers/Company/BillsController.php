@@ -20,7 +20,13 @@ class BillsController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', Bill::class);
-        $query = Bill::query()->forCompany((int) $request->header('company'))->with(self::RELATIONS);
+        $query = Bill::query()->forCompany((int) $request->header('company'));
+        if ($request->query('view') === 'table') {
+            $request->attributes->set('purchases.table', true);
+            $query->with(['supplier:id,name', 'currency']);
+        } else {
+            $query->with(self::RELATIONS);
+        }
         $query->when($request->integer('supplier_id'), fn ($q, $id) => $q->where('supplier_id', $id));
         $query->when($request->input('search'), fn ($q, $term) => $q->where('number', 'like', '%'.$term.'%'));
         $query->when($request->input('status'), fn ($q, $status) => $q->where('status', $status));

@@ -66,6 +66,10 @@ class SupplierPayment extends Model
             return 0;
         }
 
+        if (array_key_exists('table_allocation_total', $this->attributes)) {
+            return (int) $this->amount - (int) $this->table_allocation_total - (int) $this->table_refund_total;
+        }
+
         return (int) $this->amount
             - (int) $this->allocations->sum('amount')
             - (int) $this->refunds->where('status', 'OPEN')->sum('amount');

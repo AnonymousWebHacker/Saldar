@@ -18,7 +18,13 @@ class SuppliersController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', Supplier::class);
-        $query = Supplier::query()->forCompany((int) $request->header('company'))->with(self::RELATIONS);
+        $query = Supplier::query()->forCompany((int) $request->header('company'));
+        if ($request->query('view') === 'table') {
+            $request->attributes->set('purchases.table', true);
+            $query->select(['id', 'name', 'email', 'enabled']);
+        } else {
+            $query->with(self::RELATIONS);
+        }
         $query->when($request->input('search'), fn ($q, $term) => $q->where('name', 'like', '%'.$term.'%'));
 
         $limit = min(100, max(1, $request->integer('limit', 20)));

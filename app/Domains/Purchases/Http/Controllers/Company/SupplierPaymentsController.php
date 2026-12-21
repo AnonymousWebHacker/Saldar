@@ -20,7 +20,15 @@ class SupplierPaymentsController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', SupplierPayment::class);
-        $query = SupplierPayment::query()->forCompany((int) $request->header('company'))->with(self::RELATIONS);
+        $query = SupplierPayment::query()->forCompany((int) $request->header('company'));
+        if ($request->query('view') === 'table') {
+            $request->attributes->set('purchases.table', true);
+            $query->with(['supplier:id,name', 'currency'])
+                ->withSum('allocations as table_allocation_total', 'amount')
+                ->withSum(['refunds as table_refund_total' => fn ($query) => $query->where('status', 'OPEN')], 'amount');
+        } else {
+            $query->with(self::RELATIONS);
+        }
         $query->when($request->integer('supplier_id'), fn ($q, $id) => $q->where('supplier_id', $id));
         $query->when($request->input('search'), fn ($q, $term) => $q->where('number', 'like', '%'.$term.'%'));
         $query->when($request->input('status'), fn ($q, $status) => $q->where('status', $status));

@@ -35,7 +35,7 @@
 
     <!-- Filters -->
     <BaseFilterWrapper :show="showFilters" @clear="clearFilter">
-      <BaseInputGroup :label="$t('expenses.customer')">
+      <BaseInputGroup v-if="hasOpenedFilters" :label="$t('expenses.customer')">
         <BaseCustomerSelectInput
           v-model="filters.customer_id"
           :placeholder="$t('customers.type_or_click')"
@@ -44,7 +44,7 @@
         />
       </BaseInputGroup>
 
-      <BaseInputGroup :label="$t('expenses.category')">
+      <BaseInputGroup v-if="hasOpenedFilters" :label="$t('expenses.category')">
         <BaseMultiselect
           v-model="filters.expense_category_id"
           value-prop="id"
@@ -237,6 +237,7 @@ const { t } = useI18n()
 
 const tableRef = ref<{ refresh: () => void } | null>(null)
 const showFilters = ref<boolean>(false)
+const hasOpenedFilters = ref(false)
 const isFetchingInitialData = ref<boolean>(true)
 
 const canCreate = computed<boolean>(() => {
@@ -420,6 +421,7 @@ function toggleFilter(): void {
     clearFilter()
   }
   showFilters.value = !showFilters.value
+  if (showFilters.value) hasOpenedFilters.value = true
 }
 
 function removeMultipleExpenses(): void {
