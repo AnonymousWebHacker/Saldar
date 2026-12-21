@@ -108,11 +108,6 @@ const allMenuItems = computed<SettingsMenuItem[]>(() => [
     icon: 'BanknotesIcon',
   },
   {
-    title: t('settings.menu_title.role_presets'),
-    link: '/admin/administration/settings/role-presets',
-    icon: 'UserGroupIcon',
-  },
-  {
     title: t('announcements.title'),
     link: '/admin/administration/settings/announcements',
     icon: 'MegaphoneIcon',

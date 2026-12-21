@@ -91,6 +91,12 @@ export const adminRoutes: RouteRecordRaw[] = [
       // The marketplace, which the client build declares as an empty list.
       ...adminModuleRoutes,
       {
+        path: 'settings/role-presets',
+        name: 'admin.settings.role-presets',
+        component: AdminRolePresetsView,
+        meta: { isSuperAdmin: true },
+      },
+      {
         path: 'settings',
         name: 'admin.settings',
         component: AdminSettingsView,
@@ -149,14 +155,6 @@ export const adminRoutes: RouteRecordRaw[] = [
               isSuperAdmin: true,
             },
             component: AdminCurrenciesView,
-          },
-          {
-            path: 'role-presets',
-            name: 'admin.settings.role-presets',
-            meta: {
-              isSuperAdmin: true,
-            },
-            component: AdminRolePresetsView,
           },
           {
             path: 'announcements',

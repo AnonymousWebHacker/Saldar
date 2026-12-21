@@ -694,6 +694,17 @@ return [
             'model' => '',
         ],
         [
+            'title' => 'settings.menu_title.role_presets',
+            'group' => 1,
+            'link' => '/admin/administration/settings/role-presets',
+            'icon' => 'UserGroupIcon',
+            'name' => 'AdminRolePresets',
+            'owner_only' => false,
+            'super_admin_only' => true,
+            'ability' => '',
+            'model' => '',
+        ],
+        [
             'title' => 'navigation.settings',
             'group' => 1,
             'link' => '/admin/administration/settings/mail-configuration',

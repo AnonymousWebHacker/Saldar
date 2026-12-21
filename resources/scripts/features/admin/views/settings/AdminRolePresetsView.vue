@@ -73,58 +73,60 @@ onMounted(load)
 </script>
 
 <template>
-  <BaseSettingCard :title="$t('settings.role_presets.title')" :description="$t('settings.role_presets.description')">
-    <template #action>
-      <BaseButton variant="primary-outline" :disabled="isFetching" @click="open(null)">
-        <template #left="slotProps">
-          <BaseIcon name="PlusIcon" :class="slotProps.class" />
-        </template>
-        {{ $t('settings.role_presets.add') }}
-      </BaseButton>
-    </template>
-
-    <BaseContentPlaceholders v-if="isFetching" rounded>
-      <BaseContentPlaceholdersBox class="w-full h-32 mt-6" rounded />
-    </BaseContentPlaceholders>
-
-    <ul v-else class="mt-6 divide-y divide-line-light rounded-lg border border-line-default">
-      <li v-for="preset in presets" :key="preset.id" class="flex items-center gap-4 px-4 py-3">
-        <div class="min-w-0 flex-1">
-          <p class="flex items-center gap-2 text-sm font-medium text-heading">
-            {{ preset.title }}
-            <span
-              v-if="preset.is_owner"
-              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-surface-tertiary text-muted ring-1 ring-inset ring-line-default"
-            >
-              {{ $t('settings.role_presets.built_in') }}
-            </span>
-          </p>
-          <p class="text-xs text-muted">
-            {{ $t('settings.role_presets.permission_count', { count: preset.abilities.length }, preset.abilities.length) }}
-          </p>
-        </div>
-
-        <BaseButton size="sm" variant="white" @click="open(preset)">
-          {{ $t('general.edit') }}
+  <BasePage>
+    <BaseSettingCard :title="$t('settings.role_presets.title')" :description="$t('settings.role_presets.description')">
+      <template #action>
+        <BaseButton variant="primary-outline" :disabled="isFetching" @click="open(null)">
+          <template #left="slotProps">
+            <BaseIcon name="PlusIcon" :class="slotProps.class" />
+          </template>
+          {{ $t('settings.role_presets.add') }}
         </BaseButton>
-        <BaseButton
-          v-if="!preset.is_owner"
-          size="sm"
-          variant="white"
-          :aria-label="`${$t('general.delete')} ${preset.title}`"
-          @click="confirmDelete(preset)"
-        >
-          <BaseIcon name="TrashIcon" class="h-4 w-4 text-danger" aria-hidden="true" />
-        </BaseButton>
-      </li>
-    </ul>
-  </BaseSettingCard>
+      </template>
 
-  <AdminRolePresetModal
-    :show="showModal"
-    :preset="editing"
-    :catalogue="catalogue"
-    @close="showModal = false"
-    @saved="load"
-  />
+      <BaseContentPlaceholders v-if="isFetching" rounded>
+        <BaseContentPlaceholdersBox class="w-full h-32 mt-6" rounded />
+      </BaseContentPlaceholders>
+
+      <ul v-else class="mt-6 divide-y divide-line-light rounded-lg border border-line-default">
+        <li v-for="preset in presets" :key="preset.id" class="flex items-center gap-4 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-sm font-medium text-heading">
+              {{ preset.title }}
+              <span
+                v-if="preset.is_owner"
+                class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-surface-tertiary text-muted ring-1 ring-inset ring-line-default"
+              >
+                {{ $t('settings.role_presets.built_in') }}
+              </span>
+            </p>
+            <p class="text-xs text-muted">
+              {{ $t('settings.role_presets.permission_count', { count: preset.abilities.length }, preset.abilities.length) }}
+            </p>
+          </div>
+
+          <BaseButton size="sm" variant="white" @click="open(preset)">
+            {{ $t('general.edit') }}
+          </BaseButton>
+          <BaseButton
+            v-if="!preset.is_owner"
+            size="sm"
+            variant="white"
+            :aria-label="`${$t('general.delete')} ${preset.title}`"
+            @click="confirmDelete(preset)"
+          >
+            <BaseIcon name="TrashIcon" class="h-4 w-4 text-danger" aria-hidden="true" />
+          </BaseButton>
+        </li>
+      </ul>
+    </BaseSettingCard>
+
+    <AdminRolePresetModal
+      :show="showModal"
+      :preset="editing"
+      :catalogue="catalogue"
+      @close="showModal = false"
+      @saved="load"
+    />
+  </BasePage>
 </template>
