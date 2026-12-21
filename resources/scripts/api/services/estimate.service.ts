@@ -11,6 +11,7 @@ import type {
 } from '@/scripts/types/api'
 
 export interface EstimateListParams extends ListParams, DateRangeParams {
+  view?: 'table'
   status?: string
   customer_id?: number
 }

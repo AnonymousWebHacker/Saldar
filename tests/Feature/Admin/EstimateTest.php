@@ -12,6 +12,7 @@ use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\EstimateItem;
 use App\Domains\Taxation\Models\Tax;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
@@ -36,6 +37,53 @@ test('get estimates', function () {
     $response = getJson('api/v1/estimates?page=1');
 
     $response->assertOk();
+});
+
+test('estimate table preserves list actions and avoids per-row document queries', function () {
+    $first = Estimate::factory()->create();
+    Estimate::factory()->count(8)->create([
+        'company_id' => $first->company_id,
+        'customer_id' => $first->customer_id,
+        'currency_id' => $first->currency_id,
+        'notes' => 'Keep this for the document view',
+    ]);
+
+    $read = function (string $view): array {
+        $db = DB::connection();
+        $db->enableQueryLog();
+        $db->flushQueryLog();
+
+        try {
+            $response = $this->getJson('/api/v1/estimates?limit=10'.$view)->assertOk();
+
+            return [$response->json(), count($db->getQueryLog()), strlen($response->getContent())];
+        } finally {
+            $db->disableQueryLog();
+            $db->flushQueryLog();
+        }
+    };
+
+    [$full, $fullCount, $fullBytes] = $read('');
+    [$table, $tableCount, $tableBytes] = $read('&view=table');
+
+    expect($table['meta'])->toEqual($full['meta']);
+    expect($tableCount)->toBeLessThan($fullCount / 2);
+    expect($tableBytes)->toBeLessThan($fullBytes / 2);
+    if (getenv('ESTIMATE_TABLE_BENCHMARK')) {
+        fwrite(STDOUT, 'estimates queries '.$fullCount.' -> '.$tableCount.'; bytes '.$fullBytes.' -> '.$tableBytes.PHP_EOL);
+    }
+
+    foreach ($table['data'] as $i => $row) {
+        foreach (['id', 'estimate_number', 'status', 'total', 'unique_hash', 'formatted_estimate_date', 'formatted_expiry_date', 'currency'] as $key) {
+            expect($row[$key])->toEqual($full['data'][$i][$key]);
+        }
+        foreach (['id', 'name', 'email', 'currency'] as $key) {
+            expect($row['customer'][$key])->toEqual($full['data'][$i]['customer'][$key]);
+        }
+        foreach (['notes', 'creator', 'items', 'taxes', 'company'] as $key) {
+            expect($row)->not->toHaveKey($key);
+        }
+    }
 });
 
 test('create estimate', function () {

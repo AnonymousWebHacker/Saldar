@@ -193,7 +193,7 @@
         <template #cell-total="{ row }">
           <BaseFormatMoney
             :amount="row.data.total"
-            :currency="row.data.customer.currency"
+            :currency="row.data.customer?.currency"
           />
         </template>
 
@@ -416,7 +416,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   }
 
   isRequestOngoing.value = true
-  const response = await estimateStore.fetchEstimates(data)
+  const response = await estimateStore.fetchEstimates({ ...data, view: 'table' })
   isRequestOngoing.value = false
 
   return {

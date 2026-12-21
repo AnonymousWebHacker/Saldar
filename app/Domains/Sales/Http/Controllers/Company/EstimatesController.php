@@ -7,6 +7,7 @@ use App\Domains\Sales\Http\Requests\DeleteEstimatesRequest;
 use App\Domains\Sales\Http\Requests\EstimatesRequest;
 use App\Domains\Sales\Http\Requests\SendEstimatesRequest;
 use App\Domains\Sales\Http\Resources\EstimateResource;
+use App\Domains\Sales\Http\Resources\EstimateTableResource;
 use App\Domains\Sales\Http\Resources\InvoiceResource;
 use App\Domains\Sales\Jobs\GenerateEstimatePdfJob;
 use App\Domains\Sales\Models\Estimate;
@@ -34,15 +35,26 @@ class EstimatesController extends Controller
         $filters = $request->all();
         $perPage = $request->has('limit') ? $request->input('limit') : 10;
 
-        $page = Estimate::query()
+        $table = $request->query('view') === 'table';
+        $query = Estimate::query()
             ->whereCompany()
             ->join('customers', fn ($join) => $join->on('customers.id', '=', 'estimates.customer_id'))
-            ->applyFilters($filters)
-            ->select(['estimates.*', 'customers.name'])
-            ->orderByDesc('created_at')
-            ->paginateData($perPage);
+            ->applyFilters($filters);
+        if ($table) {
+            $query->select([
+                'estimates.id', 'estimates.company_id', 'estimates.customer_id',
+                'estimates.currency_id', 'estimates.estimate_number', 'estimates.status',
+                'estimates.estimate_date', 'estimates.expiry_date', 'estimates.total',
+                'estimates.unique_hash', 'customers.name',
+            ])->with(['customer:id,name,email,currency_id', 'customer.currency', 'currency', 'tableDateFormat']);
+        } else {
+            $query->select(['estimates.*', 'customers.name']);
+        }
 
-        return EstimateResource::collection($page)->additional([
+        $page = $query->orderByDesc('estimates.created_at')->paginateData($perPage);
+        $resource = $table ? EstimateTableResource::class : EstimateResource::class;
+
+        return $resource::collection($page)->additional([
             'meta' => [
                 'estimate_total_count' => Estimate::query()->whereCompany()->count(),
             ],

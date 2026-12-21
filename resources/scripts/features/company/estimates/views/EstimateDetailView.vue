@@ -361,6 +361,7 @@ async function loadEstimates(
   const response = await estimateStore.fetchEstimates({
     page: pageNumber,
     ...params,
+    view: 'table',
   } as never)
   isLoading.value = false
 
