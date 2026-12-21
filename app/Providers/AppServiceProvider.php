@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Domains\Accounts\Models\User;
 use App\Platform\Operations\Demo\DemoMode;
-use App\Platform\Operations\Installation\Application\InstallationState;
 use App\Platform\Persistence\ModelIdentityMap;
 use App\Support\Bouncer\BouncerDefaultScope;
 use App\Support\Urls\CustomerUrl;
@@ -71,11 +70,9 @@ class AppServiceProvider extends ServiceProvider
             fn (string $model): string => 'Database\\Factories\\'.class_basename($model).'Factory'
         );
 
-        // Navigation is built from config only once there is a schema to talk
-        // to; during a fresh install the tables do not exist yet.
-        if (InstallationState::isDbCreated()) {
-            $this->addMenus();
-        }
+        // Menu definitions only read configuration. Their consumers filter
+        // permissions, so registering them does not need a database connection.
+        $this->addMenus();
 
         $this->bootBroadcast();
 

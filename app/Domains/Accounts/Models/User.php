@@ -2,6 +2,7 @@
 
 namespace App\Domains\Accounts\Models;
 
+use App\Domains\Accounts\Http\Middleware\CompanyMiddleware;
 use App\Domains\Accounts\Notifications\MailResetPasswordNotification;
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Contacts\Models\Address;
@@ -513,6 +514,11 @@ class User extends Authenticatable implements HasMedia
      */
     public function hasCompany(int $company_id): bool
     {
+        // Company middleware already checked this actor and company in this request.
+        if (app()->bound('request') && request()->attributes->get(CompanyMiddleware::VERIFIED_MEMBERSHIP) === [(int) $this->id, $company_id]) {
+            return true;
+        }
+
         return $this->companies()->wherePivot('company_id', $company_id)->exists();
     }
 

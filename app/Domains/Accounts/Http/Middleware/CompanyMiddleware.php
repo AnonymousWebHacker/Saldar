@@ -19,6 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CompanyMiddleware
 {
+    public const VERIFIED_MEMBERSHIP = 'company.verified_membership';
+
     public function handle(Request $request, Closure $next): Response
     {
         if (! Schema::hasTable('user_company')) {
@@ -38,12 +40,15 @@ class CompanyMiddleware
         }
 
         if ($requested && $actor->hasCompany($requested)) {
+            $request->attributes->set(self::VERIFIED_MEMBERSHIP, [(int) $actor->id, (int) $requested]);
+
             return $next($request);
         }
 
         $fallback = $actor->companies()->first();
         if ($fallback !== null) {
             $request->headers->set('company', $fallback->id);
+            $request->attributes->set(self::VERIFIED_MEMBERSHIP, [(int) $actor->id, (int) $fallback->id]);
         }
 
         return $next($request);

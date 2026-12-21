@@ -37,7 +37,18 @@ class Item extends Model
 
     protected $table = 'items';
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'name',
+        'description',
+        'price',
+        'unit_id',
+        'currency_id',
+        'company_id',
+        'creator_id',
+        'tax_per_item',
+        'created_at',
+        'updated_at',
+    ];
 
     protected $attributes = ['tax_per_item' => false];
 

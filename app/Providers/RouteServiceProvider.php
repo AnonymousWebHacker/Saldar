@@ -3,12 +3,11 @@
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Foundation\Support\Providers\RouteServiceProvider as FrameworkRouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
 
-class RouteServiceProvider extends FrameworkRouteServiceProvider
+class RouteServiceProvider extends ServiceProvider
 {
     /**
      * Where a signed-in staff user lands.
@@ -29,26 +28,9 @@ class RouteServiceProvider extends FrameworkRouteServiceProvider
     public const CUSTOMER_HOME = '/customer/dashboard';
 
     /**
-     * Install the throttling rules, then mount the route files.
+     * Install throttling rules. bootstrap/app.php mounts the route files.
      */
     public function boot(): void
-    {
-        $this->configureRateLimiting();
-
-        $this->routes(function () {
-            Route::prefix('api')
-                ->middleware('api')
-                ->group(base_path('routes/api.php'));
-
-            Route::middleware('web')
-                ->group(base_path('routes/web.php'));
-        });
-    }
-
-    /**
-     * Declare the named rate limiters this application offers.
-     */
-    protected function configureRateLimiting(): void
     {
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60));
     }
