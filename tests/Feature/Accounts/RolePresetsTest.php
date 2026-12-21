@@ -73,7 +73,7 @@ function presetMember(Company $company, string $roleName): User
     return $member;
 }
 
-test('a new company gets Propietario, Gerente, Trabajador and Read only with their exact abilities', function () {
+test('a new company gets Propietario, Gerente, Trabajador and Solo lectura with their exact abilities', function () {
     $company = presetCompany();
     $catalogue = collect(app(AbilityCatalog::class)->all())->pluck('ability')->sort()->values()->all();
 
@@ -87,7 +87,7 @@ test('a new company gets Propietario, Gerente, Trabajador and Read only with the
         ->and(heldAbilities($worker))->toBe(['view-customer', 'view-invoice', 'view-item'])
         ->and($owner->title)->toBe('Propietario')
         ->and($manager->title)->toBe('Gerente')
-        ->and($readOnly->title)->toBe('Read only')
+        ->and($readOnly->title)->toBe('Solo lectura')
         ->and(heldAbilities($owner))->toBe($catalogue)
         ->and(heldAbilities($manager))->toHaveCount(65)
         ->not->toContain('create-custom-field', 'edit-exchange-rate-provider')

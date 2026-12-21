@@ -110,7 +110,7 @@ test('the consent screen leads with the redirect host and offers the user\'s com
         ->assertSee('Connect Claude')
         ->assertSee('claude.ai')
         ->assertSee($this->company->name)
-        ->assertSee('Read only');
+        ->assertSee('Solo lectura');
 });
 
 test('a connection works end to end in the company it was granted', function () {
