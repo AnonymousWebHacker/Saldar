@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Purchases\Models\Supplier;
@@ -18,4 +19,19 @@ test('purchasing records lock the company currency like sales records do', funct
     Supplier::query()->forCompany($this->companyId)->delete();
 
     $this->getJson('/api/v1/company/has-transactions')->assertOk()->assertJsonPath('has_transactions', false);
+});
+
+test('checking an empty company uses one query and ignores records in another company', function () {
+    $company = Company::factory()->create();
+    $connection = $company->getConnection();
+
+    $connection->enableQueryLog();
+
+    try {
+        expect($company->hasTransactions())->toBeFalse();
+        expect($connection->getQueryLog())->toHaveCount(1);
+    } finally {
+        $connection->disableQueryLog();
+        $connection->flushQueryLog();
+    }
 });

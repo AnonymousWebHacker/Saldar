@@ -45,10 +45,25 @@ class CompanySetting extends Model
      */
     public static function setSettings(array $settings, mixed $company_id): void
     {
+        $existing = count($settings) > 1
+            ? self::query()->whereCompany($company_id)
+                ->whereIn('option', array_keys($settings))
+                ->orderBy('id')
+                ->get()
+                ->unique('option')
+                ->keyBy('option')
+            : collect();
+
         foreach ($settings as $option => $value) {
-            self::updateOrCreate(
+            if ($setting = $existing->get($option)) {
+                $setting->update(['value' => $value]);
+
+                continue;
+            }
+
+            self::query()->updateOrCreate(
                 ['option' => $option, 'company_id' => $company_id],
-                ['option' => $option, 'company_id' => $company_id, 'value' => $value]
+                ['value' => $value],
             );
         }
     }

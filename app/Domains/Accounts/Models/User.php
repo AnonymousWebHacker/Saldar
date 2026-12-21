@@ -513,7 +513,7 @@ class User extends Authenticatable implements HasMedia
      */
     public function hasCompany(int $company_id): bool
     {
-        return $this->companies()->pluck('company_id')->contains($company_id);
+        return $this->companies()->wherePivot('company_id', $company_id)->exists();
     }
 
     /**

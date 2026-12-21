@@ -4,6 +4,7 @@ use App\Domains\Accounts\Http\Controllers\Company\CompanyController;
 use App\Domains\Accounts\Http\Controllers\Company\UserProfileController;
 use App\Domains\Accounts\Http\Requests\CompanyRequest;
 use App\Domains\Accounts\Http\Requests\ProfileRequest;
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
@@ -200,4 +201,23 @@ test('get notification email settings', function () {
     $response = getJson('/api/v1/company/settings?'.http_build_query($data));
 
     $response->assertOk();
+});
+
+test('saving existing company preferences looks them up together', function () {
+    $companyId = User::findOrFail(1)->companies()->firstOrFail()->id;
+    $saved = CompanySetting::getSettings(['language', 'time_zone', 'fiscal_year'], $companyId)->all();
+    expect($saved)->toHaveCount(3);
+
+    $connection = (new CompanySetting)->getConnection();
+    $connection->enableQueryLog();
+
+    try {
+        CompanySetting::setSettings($saved, $companyId);
+        $reads = collect($connection->getQueryLog())
+            ->filter(fn (array $query) => str_starts_with($query['query'], 'select'));
+        expect($reads)->toHaveCount(1);
+    } finally {
+        $connection->disableQueryLog();
+        $connection->flushQueryLog();
+    }
 });

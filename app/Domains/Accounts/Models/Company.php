@@ -287,8 +287,7 @@ class Company extends Model implements HasMedia
      *
      * Contacts, catalog entries, invoices, estimates, expenses, payments,
      * recurring schedules and purchasing records (suppliers, bills, supplier
-     * credits, payments and refunds) all count; the first one found ends the
-     * search.
+     * credits, payments and refunds) all count.
      */
     public function hasTransactions(): bool
     {
@@ -302,11 +301,10 @@ class Company extends Model implements HasMedia
             'recurringInvoices',
         ];
 
-        foreach ($ledgers as $ledger) {
-            if ($this->{$ledger}()->exists()) {
-                return true;
-            }
-        }
+        $records = array_map(
+            fn (string $ledger) => $this->{$ledger}()->getQuery()->selectRaw('1')->toBase(),
+            $ledgers,
+        );
 
         $purchasing = [
             Supplier::class,
@@ -317,12 +315,16 @@ class Company extends Model implements HasMedia
         ];
 
         foreach ($purchasing as $model) {
-            if ($model::query()->forCompany($this->id)->exists()) {
-                return true;
-            }
+            $records[] = $model::query()->forCompany($this->id)->selectRaw('1')->toBase();
         }
 
-        return false;
+        $firstLedger = array_shift($records);
+
+        foreach ($records as $ledger) {
+            $firstLedger->unionAll($ledger);
+        }
+
+        return $this->getConnection()->query()->fromSub($firstLedger, 'company_records')->exists();
     }
 
     /**
