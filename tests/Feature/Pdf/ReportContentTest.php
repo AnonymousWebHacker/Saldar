@@ -1,10 +1,12 @@
 <?php
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 
@@ -170,3 +172,37 @@ test('every report shares the company logo with its header', function (string $r
     'profit-loss',
     'purchases',
 ]);
+
+test('customer sales report formats invoice dates without repeated settings queries', function () {
+    CompanySetting::setSettings([
+        'carbon_date_format' => 'd.m.Y',
+        'invoice_use_time' => 'YES',
+        'carbon_time_format' => 'H:i',
+    ], $this->company->id);
+
+    $customer = reportCustomer($this->company->id, 'Bulk Customer Trading');
+    for ($index = 1; $index <= 20; $index++) {
+        reportCustomerInvoice($customer, '2026-01-15 14:25:00', [
+            'invoice_number' => sprintf('PERF-%03d', $index),
+        ]);
+    }
+
+    DB::enableQueryLog();
+    try {
+        reportPreview('sales/customers', $this->company->unique_hash, '2026-01-01', '2026-01-31')
+            ->assertOk()
+            ->assertSee('PERF-001')
+            ->assertSee('PERF-020')
+            ->assertSee('15.01.2026 14:25');
+
+        $settingsLookups = collect(DB::getQueryLog())
+            ->filter(fn (array $query) => str_contains($query['query'], 'company_settings')
+                && str_contains($query['query'], '"option" =')
+                && count(array_intersect($query['bindings'], ['carbon_date_format', 'invoice_use_time', 'carbon_time_format'])) > 0)
+            ->count();
+    } finally {
+        DB::disableQueryLog();
+    }
+
+    expect($settingsLookups)->toBe(0);
+});

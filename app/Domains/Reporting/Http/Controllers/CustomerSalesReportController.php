@@ -45,10 +45,14 @@ class CustomerSalesReportController extends Controller
         $closed = Carbon::createFromFormat('Y-m-d', $request->to_date);
 
         $customers = Customer::query()
-            ->with(['invoices' => fn ($documents) => $documents->whereBetween(
-                'invoice_date',
-                [$opened->format('Y-m-d'), $closed->format('Y-m-d')]
-            )])
+            ->with([
+                'invoices' => fn ($documents) => $documents->whereBetween(
+                    'invoice_date',
+                    [$opened->format('Y-m-d'), $closed->format('Y-m-d')]
+                ),
+                // The report renders formatted dates for each invoice. Load their settings in bulk.
+                'invoices.tableSettings',
+            ])
             ->where('company_id', $company->id)
             ->applyInvoiceFilters($window)
             ->get();
