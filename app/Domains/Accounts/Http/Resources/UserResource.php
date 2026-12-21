@@ -20,6 +20,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class UserResource extends JsonResource
 {
+    private bool $includeCompanies = true;
+
+    public function withoutCompanies(): self
+    {
+        $this->includeCompanies = false;
+
+        return $this;
+    }
+
     /**
      * @param  Request  $request
      */
@@ -62,7 +71,7 @@ class UserResource extends JsonResource
                 fn () => new CurrencyResource($user->currency)
             ),
             'companies' => $this->when(
-                $user->companies->isNotEmpty(),
+                $this->includeCompanies && $user->companies->isNotEmpty(),
                 fn () => CompanyResource::collection($user->companies)
             ),
             'fields' => $this->when(

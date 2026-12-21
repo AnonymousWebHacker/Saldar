@@ -87,3 +87,34 @@ test('secondary purchase permissions keep their parent navigation accessible', f
     ['view-supplier-credit', SupplierCredit::class, ['Bill']],
     ['view-supplier-refund', SupplierRefund::class, ['SupplierPayment']],
 ]);
+
+test('opt-in shell bootstrap sends less data without changing company permissions or branding', function () {
+    $user = User::findOrFail(1);
+    $company = $user->companies()->firstOrFail();
+    Sanctum::actingAs($user, ['*']);
+    $this->withHeaders(['company' => $company->id]);
+
+    foreach (['', 'admin_mode=1'] as $variant) {
+        $full = $this->getJson('/api/v1/bootstrap?'.$variant)->assertOk();
+        $shell = $this->getJson('/api/v1/bootstrap?view=shell&'.$variant)->assertOk();
+
+        $legacy = $full->json();
+        $compact = $shell->json();
+        expect($legacy['config'])->toHaveKey('main_menu');
+        expect($legacy['current_user']['companies'])->not->toBeEmpty();
+        expect(array_keys($compact['config']))->toBe(['languages', 'fiscal_years']);
+        expect($compact['current_user'])->not->toHaveKey('companies');
+
+        if ($variant === '') {
+            expect($compact['current_company'])->toBeNull();
+            expect($compact['current_company_id'])->toBe($company->id);
+            $compact['current_company'] = collect($compact['companies'])->firstWhere('id', $company->id);
+            unset($compact['current_company_id']);
+        }
+
+        $legacy['config'] = array_intersect_key($legacy['config'], $compact['config']);
+        unset($legacy['current_user']['companies']);
+        expect($compact)->toEqual($legacy);
+        expect(strlen($shell->getContent()))->toBeLessThan(strlen($full->getContent()));
+    }
+});

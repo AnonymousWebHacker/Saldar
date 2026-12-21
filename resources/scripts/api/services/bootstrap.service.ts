@@ -48,8 +48,16 @@ export interface CurrentCompanyResponse {
 
 export const bootstrapService = {
   async bootstrap(adminMode?: boolean): Promise<BootstrapResponse> {
-    const url = adminMode ? `${API.BOOTSTRAP}?admin_mode=1` : API.BOOTSTRAP
-    const { data } = await client.get(url)
+    const { data } = await client.get<BootstrapResponse & { current_company_id?: number }>(API.BOOTSTRAP, {
+      params: { view: 'shell', ...(adminMode ? { admin_mode: 1 } : {}) },
+    })
+    if (data.current_company_id !== undefined) {
+      data.current_company = data.companies.find((company) => company.id === data.current_company_id) ?? null
+    }
+    // Keep the in-memory shape for integrations that read the signed-in user.
+    if (data.current_user && !data.current_user.companies && data.companies.length) {
+      data.current_user.companies = data.companies
+    }
     return data
   },
 

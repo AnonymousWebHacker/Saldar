@@ -50,18 +50,20 @@ class BootstrapController extends Controller
      */
     public function __invoke(Request $request)
     {
+        $shell = $request->query('view') === 'shell';
+
         $user = $request->user();
         $memberships = $user->companies;
 
         if ($user->isSuperAdmin() && $request->has('admin_mode')) {
-            return response()->json($this->administrationView($user, $memberships));
+            return response()->json($this->administrationView($user, $memberships, $shell));
         }
 
         if ($memberships->isEmpty()) {
-            return response()->json($this->envelope($user, Currency::first()));
+            return response()->json($this->envelope($user, Currency::first(), $shell));
         }
 
-        return response()->json($this->companyView($request, $user, $memberships));
+        return response()->json($this->companyView($request, $user, $memberships, $shell));
     }
 
     /**
@@ -77,17 +79,27 @@ class BootstrapController extends Controller
      * Everything every variant carries, with the company-scoped slots empty.
      * Each variant fills in the ones that apply to it.
      */
-    private function envelope($user, ?Currency $currency, ?int $companyId = null): array
+    private function envelope($user, ?Currency $currency, bool $shell, ?int $companyId = null): array
     {
+        $userResource = new UserResource($user);
+        if ($shell) {
+            $userResource->withoutCompanies();
+        }
+
         return [
-            'current_user' => new UserResource($user),
+            'current_user' => $userResource,
             'current_user_settings' => $user->getAllSettings(),
             'current_user_abilities' => [],
             'companies' => [],
             'current_company' => null,
             'current_company_settings' => [],
             'current_company_currency' => $currency,
-            'config' => config('invoiceshelf'),
+            // The web shell only reads these reference lists. Preserve the
+            // full v1 response for clients that do not opt in.
+            'config' => $shell ? [
+                'languages' => config('invoiceshelf.languages'),
+                'fiscal_years' => config('invoiceshelf.fiscal_years'),
+            ] : config('invoiceshelf'),
             'global_settings' => Setting::getSettings(Setting::SHELL_SETTINGS),
             'main_menu' => [],
             'setting_menu' => [],
@@ -103,9 +115,9 @@ class BootstrapController extends Controller
      * Platform administration: no workspace is selected, so the payload swaps
      * in the admin navigation and lists every company the admin belongs to.
      */
-    private function administrationView($user, $memberships): array
+    private function administrationView($user, $memberships, bool $shell): array
     {
-        return array_merge($this->envelope($user, Currency::first()), [
+        return array_merge($this->envelope($user, Currency::first(), $shell), [
             'companies' => CompanyResource::collection($memberships),
             'main_menu' => $this->generateMenu('admin_menu', $user),
             'admin_mode' => true,
@@ -115,7 +127,7 @@ class BootstrapController extends Controller
     /**
      * The ordinary view, scoped to one company.
      */
-    private function companyView(Request $request, $user, $memberships): array
+    private function companyView(Request $request, $user, $memberships, bool $shell): array
     {
         $company = $this->activeCompany($request, $memberships);
 
@@ -151,10 +163,12 @@ class BootstrapController extends Controller
                 ->values();
         }
 
-        return array_merge($this->envelope($user, $currency, $company->id), [
+        return array_merge($this->envelope($user, $currency, $shell, $company->id), [
             'current_user_abilities' => $abilities,
             'companies' => CompanyResource::collection($memberships),
-            'current_company' => new CompanyResource($company),
+            ...($shell
+                ? ['current_company_id' => $company->id]
+                : ['current_company' => new CompanyResource($company)]),
             'current_company_settings' => $companySettings,
             'main_menu' => $mainMenu,
             'setting_menu' => $settingMenu,
