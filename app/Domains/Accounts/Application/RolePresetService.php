@@ -45,7 +45,7 @@ class RolePresetService
         $presets = RolePreset::query()->orderBy('id')->get();
 
         if (! $presets->contains(fn (RolePreset $preset) => $preset->isOwner())) {
-            $presets->prepend(new RolePreset(['key' => RolePreset::OWNER, 'title' => 'Owner', 'abilities' => null]));
+            $presets->prepend(new RolePreset(['key' => RolePreset::OWNER, 'title' => 'Propietario', 'abilities' => null]));
         }
 
         return $presets

@@ -73,7 +73,7 @@ function presetMember(Company $company, string $roleName): User
     return $member;
 }
 
-test('a new company gets Owner, Manager and Read only with their exact abilities', function () {
+test('a new company gets Propietario, Gerente, Trabajador and Read only with their exact abilities', function () {
     $company = presetCompany();
     $catalogue = collect(app(AbilityCatalog::class)->all())->pluck('ability')->sort()->values()->all();
 
@@ -81,8 +81,12 @@ test('a new company gets Owner, Manager and Read only with their exact abilities
     $manager = presetCopy($company, 'preset:manager');
     $readOnly = presetCopy($company, 'preset:read-only');
 
-    expect($owner->title)->toBe('Owner')
-        ->and($manager->title)->toBe('Manager')
+    $worker = presetCopy($company, 'preset:trabajador');
+
+    expect($worker->title)->toBe('Trabajador')
+        ->and(heldAbilities($worker))->toBe(['view-customer', 'view-invoice', 'view-item'])
+        ->and($owner->title)->toBe('Propietario')
+        ->and($manager->title)->toBe('Gerente')
         ->and($readOnly->title)->toBe('Read only')
         ->and(heldAbilities($owner))->toBe($catalogue)
         ->and(heldAbilities($manager))->toHaveCount(65)
@@ -176,7 +180,7 @@ describe('the super administrator', function () {
     test('refuses unknown abilities and duplicate titles', function () {
         postJson('api/v1/super-admin/role-presets', ['title' => 'Bad', 'abilities' => ['fly-to-the-moon']])
             ->assertUnprocessable()->assertJsonValidationErrors('abilities.0');
-        postJson('api/v1/super-admin/role-presets', ['title' => 'Manager', 'abilities' => ['view-invoice']])
+        postJson('api/v1/super-admin/role-presets', ['title' => 'Gerente', 'abilities' => ['view-invoice']])
             ->assertUnprocessable()->assertJsonValidationErrors('title');
     });
 
@@ -206,11 +210,11 @@ describe('the super administrator', function () {
         $visibility['exchange_rate'] = true;
 
         putJson("api/v1/super-admin/role-presets/{$owner->id}", [
-            'title' => 'Owner',
+            'title' => 'Propietario',
             'abilities' => ['view-invoice'],
             'settings_menu' => $visibility,
         ])->assertOk()
-            ->assertJsonPath('data.title', 'Owner')
+            ->assertJsonPath('data.title', 'Propietario')
             ->assertJsonPath('data.settings_menu', $visibility)
             ->assertJsonPath('data.abilities', ['view-invoice']);
 

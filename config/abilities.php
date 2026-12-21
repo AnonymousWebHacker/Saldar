@@ -277,7 +277,7 @@ return [
         [
             'name' => 'view customer',
             'ability' => 'view-customer',
-            'presets' => ['manager', 'read-only'],
+            'presets' => ['manager', 'read-only', 'trabajador'],
             'model' => Customer::class,
         ],
         [
@@ -314,7 +314,7 @@ return [
         [
             'name' => 'view item',
             'ability' => 'view-item',
-            'presets' => ['manager', 'read-only'],
+            'presets' => ['manager', 'read-only', 'trabajador'],
             'model' => Item::class,
         ],
         [
@@ -436,7 +436,7 @@ return [
         [
             'name' => 'view invoice',
             'ability' => 'view-invoice',
-            'presets' => ['manager', 'read-only'],
+            'presets' => ['manager', 'read-only', 'trabajador'],
             'model' => Invoice::class,
         ],
         [
