@@ -261,17 +261,16 @@ class Company extends Model implements HasMedia
      * A local filesystem path while the default file disk is a system disk,
      * and a public address for every other kind of disk - the asymmetry is
      * deliberate, PDF rendering needs the path and the SPA needs the address.
-     * The default disk is resolved whether or not an image is attached.
      */
     public function getLogoPathAttribute()
     {
         $logo = $this->logoMedia();
 
-        $isSystem = FileDisk::query()->where('set_as_default', true)->first()->isSystem();
-
         if (! $logo) {
             return null;
         }
+
+        $isSystem = FileDisk::query()->where('set_as_default', true)->first()->isSystem();
 
         return $isSystem ? $logo->getPath() : $logo->getFullUrl();
     }

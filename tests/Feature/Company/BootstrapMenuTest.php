@@ -1,10 +1,13 @@
 <?php
 
+use App\Domains\Accounts\Models\Company;
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Purchases\Models\SupplierCredit;
 use App\Domains\Purchases\Models\SupplierRefund;
 use App\Providers\AppServiceProvider;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Silber\Bouncer\BouncerFacade;
 
@@ -116,5 +119,48 @@ test('opt-in shell bootstrap sends less data without changing company permission
         unset($legacy['current_user']['companies']);
         expect($compact)->toEqual($legacy);
         expect(strlen($shell->getContent()))->toBeLessThan(strlen($full->getContent()));
+    }
+});
+
+test('shell batches company profiles without exposing another company QR', function () {
+    $user = User::findOrFail(1);
+    $active = $user->companies()->firstOrFail();
+    $others = Company::factory()->count(4)->create(['owner_id' => $user->id]);
+    $user->companies()->attach($others->modelKeys());
+    foreach ($others as $company) {
+        CompanySetting::setSettings([
+            'catalog_type' => 'services',
+            'module.payment-gateway-manager.yape_qr' => 'private-other-company-image',
+        ], $company->id);
+    }
+
+    Sanctum::actingAs($user, ['*']);
+    $this->withHeaders(['company' => $active->id]);
+    $measure = function (string $suffix): array {
+        $db = DB::connection();
+        $db->enableQueryLog();
+        try {
+            $db->flushQueryLog();
+            $companies = $this->getJson('/api/v1/bootstrap'.$suffix)->assertOk()->json('companies');
+            $profiles = collect($db->getQueryLog())->filter(
+                fn (array $query): bool => str_contains($query['query'], 'company_settings')
+                    && in_array('catalog_type', $query['bindings'], true)
+            )->count();
+
+            return [$companies, $profiles, count($db->getQueryLog())];
+        } finally {
+            $db->disableQueryLog();
+            $db->flushQueryLog();
+        }
+    };
+
+    [$legacy, $legacyProfiles] = $measure('');
+    [$shell, $shellProfiles] = $measure('?view=shell');
+    expect($shell)->toEqual($legacy);
+    expect($shellProfiles)->toBe(1)->toBeLessThan($legacyProfiles);
+    foreach ($others as $company) {
+        $entry = collect($shell)->firstWhere('id', $company->id);
+        expect($entry['has_yape_qr'])->toBeTrue();
+        expect($entry)->not->toHaveKey('yape_qr');
     }
 });

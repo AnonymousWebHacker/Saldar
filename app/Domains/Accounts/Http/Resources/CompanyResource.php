@@ -5,6 +5,7 @@ namespace App\Domains\Accounts\Http\Resources;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Http\Resources\AddressResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,33 @@ use Illuminate\Support\Facades\DB;
  */
 class CompanyResource extends JsonResource
 {
+    private const PROFILE_KEYS = ['appearance', 'catalog_type', 'module.payment-gateway-manager.yape_qr'];
+
+    private const WORKSPACE_PROFILES = 'accounts.company-resource.workspace-profiles';
+
+    /**
+     * Prime data only for the caller's already authorized memberships.
+     */
+    public static function preloadWorkspaceList(Request $request, Collection $memberships): void
+    {
+        if ($memberships->count() < 2) {
+            return;
+        }
+
+        $memberships->loadMissing(['address.country', 'address.user', 'fields.customField', 'media']);
+
+        $profiles = CompanySetting::query()
+            ->whereIn('company_id', $memberships->modelKeys())
+            ->whereIn('option', self::PROFILE_KEYS)
+            ->get(['company_id', 'option', 'value'])
+            ->groupBy('company_id')
+            ->map(fn ($settings) => $settings->pluck('value', 'option'));
+
+        $request->attributes->set(self::WORKSPACE_PROFILES, $memberships->mapWithKeys(
+            fn ($company) => [$company->id => $profiles->get($company->id, collect())],
+        ));
+    }
+
     /**
      * @param  Request  $request
      */
@@ -27,7 +55,9 @@ class CompanyResource extends JsonResource
     {
         $company = $this->resource;
 
-        $profile = CompanySetting::getSettings(['appearance', 'catalog_type', 'module.payment-gateway-manager.yape_qr'], $company->id);
+        $profiles = $request->attributes->get(self::WORKSPACE_PROFILES);
+        $profile = $profiles?->get($company->id)
+            ?? CompanySetting::getSettings(self::PROFILE_KEYS, $company->id);
 
         return [
             'id' => $company->id,

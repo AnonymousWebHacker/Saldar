@@ -54,6 +54,9 @@ class BootstrapController extends Controller
 
         $user = $request->user();
         $memberships = $user->companies;
+        if ($shell) {
+            CompanyResource::preloadWorkspaceList($request, $memberships);
+        }
 
         if ($user->isSuperAdmin() && $request->has('admin_mode')) {
             return response()->json($this->administrationView($user, $memberships, $shell));
