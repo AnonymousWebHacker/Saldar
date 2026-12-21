@@ -42,7 +42,9 @@ export function useReportDownload(
     void download()
   }
   const global = useGlobalStore()
+  global.reportPdfPath = resolvePath
   onBeforeUnmount(() => {
+    if (global.reportPdfPath === resolvePath) global.reportPdfPath = null
     if (global.downloadReport === handler) global.downloadReport = null
   })
   return handler

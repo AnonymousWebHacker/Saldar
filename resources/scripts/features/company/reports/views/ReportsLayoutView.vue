@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { client } from '@/scripts/api/client'
+import { useNotificationStore } from '@/scripts/stores/notification.store'
 import { useGlobalStore } from '@/scripts/stores/global.store'
 import SalesReportView from './SalesReportView.vue'
 import ProfitLossReportView from './ProfitLossReportView.vue'
@@ -47,9 +49,36 @@ watch(
   selected,
   () => {
     globalStore.downloadReport = null
+    globalStore.reportPdfPath = null
+    emailPath.value = null
   },
   { flush: 'sync' },
 )
+const notificationStore = useNotificationStore()
+const emailPath = ref<string | null>(null)
+const recipient = ref('')
+const sending = ref(false)
+
+function openEmail() {
+  recipient.value = ''
+  emailPath.value = globalStore.reportPdfPath?.() ?? null
+}
+
+async function sendReport() {
+  if (!emailPath.value || sending.value) return
+
+  sending.value = true
+  try {
+    await client.post(emailPath.value, { to: recipient.value.trim() })
+    notificationStore.showNotification({ type: 'success', message: t('reports.sent') })
+    emailPath.value = null
+  } catch {
+    notificationStore.showNotification({ type: 'error', message: t('reports.send_error') })
+  } finally {
+    sending.value = false
+  }
+}
+
 function onDownload() {
   globalStore.downloadReport?.()
 }
@@ -68,6 +97,13 @@ function onDownload() {
 
       <template #actions>
         <BaseButton
+          variant="primary-outline"
+          :disabled="!globalStore.reportPdfPath || sending"
+          @click="openEmail"
+        >
+          {{ $t('reports.send_pdf') }}
+        </BaseButton>
+        <BaseButton
           variant="primary"
           class="ms-4"
           :disabled="!globalStore.downloadReport"
@@ -80,6 +116,25 @@ function onDownload() {
         </BaseButton>
       </template>
     </BasePageHeader>
+
+    <BaseModal :show="!!emailPath" :closable="!sending" @close="emailPath = null">
+      <template #header>{{ $t('reports.send_pdf') }}</template>
+      <form @submit.prevent="sendReport">
+        <div class="p-6">
+          <BaseInputGroup :label="$t('general.to')" required>
+            <BaseInput v-model="recipient" type="email" required />
+          </BaseInputGroup>
+        </div>
+        <div class="flex justify-end gap-3 border-t border-line-default p-4">
+          <BaseButton variant="primary-outline" type="button" :disabled="sending" @click="emailPath = null">
+            {{ $t('general.cancel') }}
+          </BaseButton>
+          <BaseButton variant="primary" type="submit" :loading="sending" :disabled="!recipient.trim() || sending">
+            {{ $t('general.send') }}
+          </BaseButton>
+        </div>
+      </form>
+    </BaseModal>
 
     <BaseTabGroup
       :key="selected"

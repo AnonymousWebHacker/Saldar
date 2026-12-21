@@ -7,6 +7,7 @@ use App\Domains\Reporting\Http\Controllers\ItemSalesReportController;
 use App\Domains\Reporting\Http\Controllers\ProfitLossReportController;
 use App\Domains\Reporting\Http\Controllers\PurchasesReportController;
 use App\Domains\Reporting\Http\Controllers\TaxSummaryReportController;
+use App\Domains\Reporting\Http\Middleware\EmailFinancialReport;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/customers/{customer}/statement', CustomerStatementReportController::class);
@@ -25,4 +26,6 @@ $hashedReports = [
 
 foreach ($hashedReports as $path => $controller) {
     Route::get($path.'/{hash}', $controller);
+    Route::post($path.'/{hash}', $controller)
+        ->middleware(['throttle:5,1,financial-report-email', EmailFinancialReport::class.':'.str_replace('/', '-', trim($path, '/'))]);
 }

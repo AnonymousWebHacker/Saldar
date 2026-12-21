@@ -23,7 +23,7 @@ class RoleResource extends JsonResource
     public function toArray($request): array
     {
         $role = $this->resource;
-        $createdAt = $this->getFormattedAt();
+        $createdAt = $this->getFormattedAt($request);
 
         return [
             'id' => $role->id,
@@ -43,9 +43,15 @@ class RoleResource extends JsonResource
      * The format follows the role's own scope, not the company the reader is
      * looking in from.
      */
-    public function getFormattedAt()
+    private function getFormattedAt(Request $request): string
     {
-        $format = CompanySetting::getSetting('carbon_date_format', $this->scope);
+        $key = self::class.'.date-format.'.$this->scope;
+
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, CompanySetting::getSetting('carbon_date_format', $this->scope));
+        }
+
+        $format = $request->attributes->get($key);
 
         return Carbon::parse($this->created_at)->translatedFormat($format);
     }

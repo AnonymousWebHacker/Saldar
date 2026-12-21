@@ -1,4 +1,9 @@
 {
+  "reports": {
+    "send_pdf": "Enviar PDF por correo",
+    "sent": "Informe enviado por correo.",
+    "send_error": "No se pudo enviar el informe. Revisa el destinatario, las fechas y la configuración de correo de la empresa."
+  },
   "active_database": {
     "settings_title": "Bases de datos",
     "change": "Cambiar conexión activa",

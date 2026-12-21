@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, onBeforeUnmount, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import draggable from 'vuedraggable'
@@ -146,6 +146,11 @@ watch(selectedFields, () => {
   fetchNextNumber()
 })
 
+let active = true
+onBeforeUnmount(() => {
+  active = false
+})
+
 setInitialFields()
 
 async function setInitialFields(): Promise<void> {
@@ -156,6 +161,7 @@ async function setInitialFields(): Promise<void> {
   isLoadingPlaceholders.value = true
 
   const res = await globalStore.fetchPlaceholders(data)
+  if (!active) return
 
   res.placeholders.forEach((placeholder) => {
     const found = allFields.value.find((field) => field.name === placeholder.name)
@@ -169,7 +175,7 @@ async function setInitialFields(): Promise<void> {
   })
 
   isLoadingPlaceholders.value = false
-  fetchNextNumber()
+  await getNextNumber()
 }
 
 function isFieldAdded(field: Omit<NumberField, 'id'>): boolean {
@@ -237,6 +243,8 @@ const fetchNextNumber = useDebounceFn(() => {
 }, 500)
 
 async function getNextNumber(): Promise<void> {
+  if (!active) return
+
   if (!getNumberFormat.value) {
     nextNumber.value = ''
     return

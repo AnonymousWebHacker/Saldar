@@ -1304,6 +1304,9 @@
     "list_of_users": "Invite the people who work with you. They show up here once they join."
   },
   "reports": {
+    "send_pdf": "Email PDF",
+    "sent": "Report sent by email.",
+    "send_error": "Could not email the report. Check the address, dates, and company mail settings.",
     "purchases": "Purchases",
     "title": "Report",
     "from_date": "From Date",

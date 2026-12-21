@@ -49,6 +49,7 @@ export const useGlobalStore = defineStore('global', () => {
   const actionBarCount = ref<number>(0)
   const areCurrenciesLoading = ref<boolean>(false)
 
+  const reportPdfPath = ref<(() => string | null) | null>(null)
   const downloadReport = ref<(() => void) | null>(null)
 
   // Getters
@@ -255,11 +256,23 @@ export const useGlobalStore = defineStore('global', () => {
     }
   }
 
+  const placeholderRequests = new Map<string, Promise<{ placeholders: NumberPlaceholder[] }>>()
+
   async function fetchPlaceholders(
     params: NumberPlaceholdersParams
   ): Promise<{ placeholders: NumberPlaceholder[] }> {
     try {
-      return await settingService.getNumberPlaceholders(params)
+      const format = params.format ?? ''
+      const pending = placeholderRequests.get(format)
+      if (pending) return await pending
+
+      const request = settingService.getNumberPlaceholders(params)
+      placeholderRequests.set(format, request)
+      try {
+        return await request
+      } finally {
+        placeholderRequests.delete(format)
+      }
     } catch (err: unknown) {
       handleApiError(err)
       throw err
@@ -344,6 +357,7 @@ export const useGlobalStore = defineStore('global', () => {
     actionBarCount,
     areCurrenciesLoading,
     downloadReport,
+    reportPdfPath,
     // Getters
     menuGroups,
     // Actions

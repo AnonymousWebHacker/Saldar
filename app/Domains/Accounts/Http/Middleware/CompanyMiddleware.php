@@ -31,19 +31,18 @@ class CompanyMiddleware
             return $next($request);
         }
 
-        $fallback = $actor->companies()->first();
-
-        if ($fallback === null) {
-            return $next($request);
-        }
-
         $requested = $request->header('company');
 
-        if ($actor->isSuperAdmin() && ! $requested) {
+        if (! $requested && $actor->isSuperAdmin()) {
             return $next($request);
         }
 
-        if (! $requested || ! $actor->hasCompany($requested)) {
+        if ($requested && $actor->hasCompany($requested)) {
+            return $next($request);
+        }
+
+        $fallback = $actor->companies()->first();
+        if ($fallback !== null) {
             $request->headers->set('company', $fallback->id);
         }
 

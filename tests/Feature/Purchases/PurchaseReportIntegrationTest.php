@@ -15,6 +15,9 @@ use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
 use Carbon\CarbonImmutable;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Silber\Bouncer\BouncerFacade;
 
@@ -153,4 +156,35 @@ test('the tax report asks for a complete period', function () {
 
     $this->getJson($url.'?to_date=2026-09-30&preview=true')->assertUnprocessable()->assertJsonValidationErrors('from_date');
     $this->getJson($url.'?from_date=2026-09-30&to_date=2026-09-01&preview=true')->assertUnprocessable()->assertJsonValidationErrors('to_date');
+});
+
+test('emails the generated report PDF to the chosen address', function () {
+    $sent = [];
+    Event::listen(MessageSent::class, function ($event) use (&$sent) {
+        $sent[] = $event->message;
+    });
+    config(['mail.default' => 'array']);
+    CompanySetting::setSettings(['language' => 'es'], $this->companyId);
+    $url = '/reports/purchases/'.$this->company->unique_hash.'?from_date=2026-09-01&to_date=2026-09-30&preview=true';
+    $this->postJson($url, ['to' => 'report@example.test'])->assertOk()->assertJsonPath('success', true);
+
+    expect($sent)->toHaveCount(1)
+        ->and($sent[0]->getTo()[0]->getAddress())->toBe('report@example.test')
+        ->and($sent[0]->getSubject())->toContain('Informe financiero')
+        ->and($sent[0]->getAttachments())->toHaveCount(1)
+        ->and($sent[0]->getAttachments()[0]->getFilename())->toBe('purchases.pdf')
+        ->and($sent[0]->getAttachments()[0]->getBody())->toStartWith('%PDF-');
+});
+
+test('report email rejects an invalid recipient and checks company membership', function () {
+    Mail::fake();
+    $params = '?from_date=2026-09-01&to_date=2026-09-30';
+    $this->postJson('/reports/purchases/'.$this->company->unique_hash.$params, ['to' => 'invalid'])
+        ->assertUnprocessable()->assertJsonValidationErrors('to');
+
+    $user = User::factory()->create(['role' => 'customer']);
+    Sanctum::actingAs($user);
+    $this->postJson('/reports/purchases/'.$this->company->unique_hash.$params, ['to' => 'report@example.test'])
+        ->assertForbidden();
+    Mail::assertNothingSent();
 });
