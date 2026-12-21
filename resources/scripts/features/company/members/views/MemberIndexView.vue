@@ -442,6 +442,7 @@ function removeMultipleUsers(): void {
     />
 
     <AddMemberModal
+      v-if="showAddModal"
       :show="showAddModal"
       @close="showAddModal = false"
       @added="refreshTable"
