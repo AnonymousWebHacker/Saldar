@@ -46,17 +46,17 @@ export const itemService = {
   },
 
   async get(id: number): Promise<ApiResponse<Item>> {
-    const { data } = await client.get(`${API.ITEMS}/${id}`)
+    const { data } = await client.get(`${API.ITEMS}/${id}`, { params: { view: 'editor' } })
     return data
   },
 
   async create(payload: CreateItemPayload): Promise<ApiResponse<Item>> {
-    const { data } = await client.post(API.ITEMS, payload)
+    const { data } = await client.post(API.ITEMS, payload, { params: { view: 'editor' } })
     return data
   },
 
   async update(id: number, payload: Partial<CreateItemPayload>): Promise<ApiResponse<Item>> {
-    const { data } = await client.put(`${API.ITEMS}/${id}`, payload)
+    const { data } = await client.put(`${API.ITEMS}/${id}`, payload, { params: { view: 'editor' } })
     return data
   },
 

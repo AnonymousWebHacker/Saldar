@@ -12,6 +12,7 @@ import type {
 } from '@/scripts/types/api'
 
 export interface TaxTypeListParams extends ListParams {
+  view?: 'options'
   transaction_type?: TaxTypeTransactionType
 }
 

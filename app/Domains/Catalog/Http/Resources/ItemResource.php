@@ -12,6 +12,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class ItemResource extends JsonResource
 {
+    public const EDITOR_RELATIONS = ['unit', 'taxes.taxType', 'taxes.currency', 'fields.customField'];
+
     /**
      * Transform the resource into an array.
      *
@@ -43,7 +45,7 @@ class ItemResource extends JsonResource
             ];
         }
 
-        return [
+        $item = [
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
@@ -55,7 +57,6 @@ class ItemResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'tax_per_item' => $this->tax_per_item,
-            'formatted_created_at' => $this->formattedCreatedAt,
             // Loaded by the caller: the listing eager-loads it, so asking
             // the database per row would undo that.
             'fields' => CustomFieldValueResource::collection($this->whenLoaded('fields')),
@@ -63,18 +64,36 @@ class ItemResource extends JsonResource
                 $this->unit !== null,
                 fn () => new UnitResource($this->unit)
             ),
-            'company' => $this->when(
-                $this->company !== null,
-                fn () => new CompanyResource($this->company)
-            ),
             'taxes' => $this->when(
                 $this->taxes->isNotEmpty(),
                 fn () => TaxResource::collection($this->taxes)
             ),
+        ];
+
+        if ($request->attributes->get('item_editor')) {
+            return $item;
+        }
+
+        return [
+            ...$item,
+            'formatted_created_at' => $request->attributes->has('item_table_date_format')
+                ? Carbon::parse($this->created_at)->translatedFormat($request->attributes->get('item_table_date_format'))
+                : $this->formattedCreatedAt,
+            'company' => $this->when($this->company !== null, fn () => $this->companyPayload($request)),
             'currency' => $this->when(
                 $this->currency !== null,
                 fn () => new CurrencyResource($this->currency)
             ),
         ];
+    }
+
+    private function companyPayload(Request $request): array
+    {
+        $key = self::class.'.company.'.$this->company_id;
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, (new CompanyResource($this->company))->resolve($request));
+        }
+
+        return $request->attributes->get($key);
     }
 }

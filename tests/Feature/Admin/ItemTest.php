@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Catalog\Http\Controllers\ItemsController;
 use App\Domains\Catalog\Http\Requests\ItemsRequest;
@@ -222,4 +223,46 @@ test('create item with fixed amount tax', function () {
         'calculation_type' => 'fixed',
         'fixed_amount' => 5000,
     ]);
+});
+
+test('including a selected item does not bypass the active company', function () {
+    $own = Item::factory()->create(['name' => 'Pilates']);
+    $foreign = Item::factory()->create(['company_id' => Company::factory()->create()->id]);
+
+    getJson("/api/v1/items?view=options&search=Pilates&item_id={$foreign->id}")
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $own->id);
+});
+
+test('the editor keeps the default tax and unit without loading the company profile', function () {
+    $item = Item::factory()->create();
+    $tax = Tax::factory()->create(['item_id' => $item->id]);
+
+    getJson("/api/v1/items/{$item->id}?view=editor")
+        ->assertOk()
+        ->assertJsonPath('data.unit.id', $item->unit_id)
+        ->assertJsonPath('data.taxes.0.id', $tax->id)
+        ->assertJsonMissingPath('data.company')
+        ->assertJsonMissingPath('data.taxes.0.tax_type.company');
+});
+
+test('bulk removal rejects a missing id without deleting valid items', function () {
+    $item = Item::factory()->create();
+
+    postJson('/api/v1/items/delete', ['ids' => [$item->id, 2147483647]])
+        ->assertUnprocessable()->assertJsonValidationErrors('ids.1');
+
+    $this->assertModelExists($item);
+});
+
+test('creating and editing through the editor return only the form data', function () {
+    $response = postJson('/api/v1/items?view=editor', ['name' => 'Pilates', 'price' => 1200])
+        ->assertOk()->assertJsonMissingPath('data.company');
+    $id = $response->json('data.id');
+
+    putJson("/api/v1/items/{$id}?view=editor", ['name' => 'Pilates avanzado', 'price' => 1800])
+        ->assertOk()
+        ->assertJsonPath('data.price', 1800)
+        ->assertJsonMissingPath('data.company');
 });

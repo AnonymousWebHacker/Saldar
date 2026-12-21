@@ -155,10 +155,6 @@ function hasAbilities(): boolean {
 function toggleFilter(): void {
   if (showFilters.value) {
     clearFilter()
-  } else {
-    void itemStore.fetchItemUnits({ limit: 'all' }).catch(() => {
-      // The store reports API failures.
-    })
   }
   showFilters.value = !showFilters.value
 }
@@ -172,7 +168,7 @@ function setFilters(): void {
 }
 
 async function searchUnits(search: string): Promise<unknown[]> {
-  const res = await itemStore.fetchItemUnits({ search })
+  const res = await itemStore.fetchItemUnits(search ? { search } : { limit: 'all' })
   return res.data.data
 }
 
@@ -276,6 +272,7 @@ function removeMultipleItems(): void {
 
       <BaseInputGroup :label="$t('items.unit')" class="text-start">
         <BaseMultiselect
+          v-if="showFilters"
           v-model="filters.unit_id"
           :placeholder="$t('items.select_a_unit')"
           value-prop="id"

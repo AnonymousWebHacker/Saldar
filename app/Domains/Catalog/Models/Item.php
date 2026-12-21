@@ -39,6 +39,8 @@ class Item extends Model
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['tax_per_item' => false];
+
     /**
      * The rendered creation date rides along with every serialised item; the
      * accessor below explains where the format comes from.
@@ -127,24 +129,23 @@ class Item extends Model
     {
         $filters = collect($filters);
 
-        if ($search = $filters->get('search')) {
-            $query->whereSearch($search);
-        }
+        $query->where(function (Builder $matching) use ($filters): void {
+            if ($search = $filters->get('search')) {
+                $matching->whereSearch($search);
+            }
 
-        if ($price = $filters->get('price')) {
-            $query->wherePrice($price);
-        }
+            if ($price = $filters->get('price')) {
+                $matching->wherePrice($price);
+            }
 
-        if ($unitId = $filters->get('unit_id')) {
-            $query->whereUnit($unitId);
-        }
+            if ($unitId = $filters->get('unit_id')) {
+                $matching->whereUnit($unitId);
+            }
 
-        if ($itemId = $filters->get('item_id')) {
-            // Applied last, and an OR: it widens the result set instead of
-            // narrowing it, reaching past every condition already on the
-            // query. Long-standing behaviour of the id filter, kept as is.
-            $query->whereItem($itemId);
-        }
+            if (($itemId = $filters->get('item_id')) && ($search || $price || $unitId)) {
+                $matching->whereItem($itemId);
+            }
+        });
 
         $sortField = $filters->get('orderByField');
         $sortDirection = $filters->get('orderBy');
@@ -190,12 +191,11 @@ class Item extends Model
     }
 
     /**
-     * Pull one specific item into the result set -- see the OR note in
-     * applyFilters(). The column is left unqualified here.
+     * Include a selected item alongside filter matches within the company.
      */
     public function scopeWhereItem(Builder $query, int $item_id): void
     {
-        $query->orWhere('id', '=', $item_id);
+        $query->orWhere($this->qualifyColumn('id'), '=', $item_id);
     }
 
     /**

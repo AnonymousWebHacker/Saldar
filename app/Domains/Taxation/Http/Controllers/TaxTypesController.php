@@ -29,6 +29,8 @@ class TaxTypesController extends Controller
     {
         $this->authorize('viewAny', TaxType::class);
 
+        $request->attributes->set('tax_type_options', $request->query('view') === 'options');
+
         $perPage = $request->has('limit') ? $request->limit : 5;
 
         // Clause order matters: the filters go on first, then the kind and

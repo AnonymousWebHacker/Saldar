@@ -14,6 +14,7 @@ export function useTaxTypes(): {
     try {
       const response = await taxTypeService.list({
         limit: 'all',
+        view: 'options',
         transaction_type: 'sales',
       })
       taxTypes.value = response.data

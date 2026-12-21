@@ -47,8 +47,9 @@ class ItemsController extends Controller
         $table = $request->query('view') === 'table';
         $options = $request->query('view') === 'options';
         $request->attributes->set('item_picker', $options);
+        $request->attributes->set('tax_type_options', $options);
 
-        if ($table) {
+        if (! $options) {
             $request->attributes->set('item_table_date_format', CompanySetting::getSetting(
                 'carbon_date_format', $request->header('company')
             ));
@@ -56,9 +57,11 @@ class ItemsController extends Controller
 
         $items = Item::query()
             ->whereCompany()
-            // The list can carry a column per printed definition, so the
-            // answers are loaded once rather than asked for per row.
-            ->with($options ? ['taxes.taxType', 'taxes.currency'] : ['fields.customField'])
+            ->with(match (true) {
+                $table => ['fields.customField'],
+                $options => ['taxes.taxType', 'taxes.currency'],
+                default => [...ItemResource::EDITOR_RELATIONS, 'company', 'currency'],
+            })
             ->leftJoin('units', 'items.unit_id', '=', 'units.id')
             ->applyFilters($filters)
             ->select($table
@@ -67,14 +70,17 @@ class ItemsController extends Controller
             ->latest('items.created_at')
             ->paginateData($request->input('limit', self::DEFAULT_LIMIT));
 
+        $filtered = filled($request->input('search')) || $request->input('unit_id')
+            || $request->input('price') || $request->input('item_id');
+        $total = $filtered
+            ? Item::query()->whereCompany()->count()
+            : ($request->input('limit') === 'all' ? $items->count() : $items->total());
+
         return ItemResource::collection($items)->additional([
-            'meta' => ($table || $options) ? [
-                'item_total_count' => filled($request->input('search'))
-                    || $request->input('unit_id') || $request->input('price')
-                    || $request->input('item_id') || $request->input('limit') === 'all'
-                    ? Item::query()->whereCompany()->count()
-                    : $items->total(),
-            ] : $this->listingMeta(),
+            'meta' => [
+                'item_total_count' => $total,
+                ...($table || $options ? [] : $this->listingMeta()),
+            ],
         ]);
     }
 
@@ -85,16 +91,14 @@ class ItemsController extends Controller
     {
         $this->authorize('view', $item);
 
-        return new ItemResource($item->load('fields.customField'));
+        return $this->respond($item);
     }
 
     /**
      * Put a new entry in the catalog, optionally with default taxes of its own.
      *
      * Company, creator and currency are decided from the request context, not
-     * from the payload. The answer is 200 rather than 201: the service hands
-     * back a freshly read row, so the resource does not see a just-created
-     * model. Kept as is.
+     * from the payload. The catalog API returns 200 for successful writes.
      */
     public function store(ItemsRequest $request)
     {
@@ -111,7 +115,7 @@ class ItemsController extends Controller
             $request->input('customFields'),
         );
 
-        return new ItemResource($created);
+        return $this->respond($created)->response()->setStatusCode(200);
     }
 
     /**
@@ -134,34 +138,41 @@ class ItemsController extends Controller
             $request->input('customFields'),
         );
 
-        return new ItemResource($updated);
+        return $this->respond($updated);
     }
 
     /**
      * Drop a batch of entries at once.
      *
-     * What may be removed at all is settled by the request object. The ids it
-     * cleared are then narrowed to the active company, so an id belonging
-     * elsewhere is quietly skipped rather than refused.
+     * Only items owned by the active company can be removed.
      */
     public function delete(DeleteItemsRequest $request)
     {
         $this->authorize('delete multiple items');
 
-        $ownIds = Item::query()
-            ->whereCompany()
-            ->whereIn('id', $request->input('ids'))
-            ->pluck('id');
-
-        Item::destroy($ownIds);
+        $this->itemService->delete($request->validated('ids'), (int) $request->header('company'));
 
         return response()->json(['success' => true]);
     }
 
+    private function respond(Item $item): ItemResource
+    {
+        $request = request();
+        $relations = ItemResource::EDITOR_RELATIONS;
+
+        if ($request->query('view') === 'editor') {
+            $request->attributes->set('tax_type_options', true);
+            $request->attributes->set('item_editor', true);
+        } else {
+            $relations = [...$relations, 'company', 'currency'];
+        }
+
+        return new ItemResource($item->loadMissing($relations));
+    }
+
     /**
      * Extras shipped beside the listing rows: the tax types that may be
-     * charged on a sale, newest first, and the size of the catalog. The count
-     * covers the whole company and ignores the filters just applied.
+     * charged on a sale, newest first, for API clients that request the full view.
      *
      * @return array<string, mixed>
      */
@@ -173,7 +184,6 @@ class ItemsController extends Controller
                 ->where('transaction_type', TaxType::TRANSACTION_TYPE_SALES)
                 ->latest()
                 ->get(),
-            'item_total_count' => Item::query()->whereCompany()->count(),
         ];
     }
 }
