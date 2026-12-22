@@ -18,6 +18,7 @@ use App\Domains\Sales\Contracts\EstimatePdfDataProvider;
 use App\Domains\Sales\Contracts\InvoiceEmailSender;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
 use App\Domains\Sales\Contracts\InvoicePdfDataProvider;
+use App\Domains\Sales\Events\InvoiceIssued;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\RecurringInvoice;
@@ -61,6 +62,16 @@ class SalesServiceProvider extends ServiceProvider
             GenerateRecurringInvoices::class,
             SendInvoiceReminders::class,
         ]);
+
+        Invoice::saved(function (Invoice $invoice): void {
+            if ($invoice->status === Invoice::STATUS_SENT
+                && ! $invoice->isCreditNote()
+                && ($invoice->wasChanged('status') || $invoice->wasRecentlyCreated)
+                && ($invoice->getRawOriginal('status') === Invoice::STATUS_DRAFT
+                    || $invoice->getRawOriginal('status') === null)) {
+                InvoiceIssued::dispatch((int) $invoice->id, (int) $invoice->company_id);
+            }
+        });
 
         Gate::policy(Estimate::class, EstimatePolicy::class);
         Gate::policy(Invoice::class, InvoicePolicy::class);

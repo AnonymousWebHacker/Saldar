@@ -5,6 +5,7 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
+use App\Domains\Sales\Events\InvoiceIssued;
 use App\Domains\Sales\Http\Controllers\Company\InvoicesController;
 use App\Domains\Sales\Http\Requests\ChangeInvoiceStatusRequest;
 use App\Domains\Sales\Http\Requests\InvoicesRequest;
@@ -13,6 +14,7 @@ use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Taxation\Models\Tax;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
@@ -477,6 +479,7 @@ test('invoice status requires a supported value', function () {
 });
 
 test('invoice mark as sent', function () {
+    Event::fake([InvoiceIssued::class]);
     $invoice = Invoice::factory()->create([
         'invoice_date' => '1988-07-18',
         'due_date' => '1988-08-18',
@@ -495,6 +498,11 @@ test('invoice mark as sent', function () {
         ]);
 
     $this->assertEquals(Invoice::find($invoice->id)->status, Invoice::STATUS_SENT);
+    Event::assertDispatched(InvoiceIssued::class, fn (InvoiceIssued $event) => $event->invoiceId === $invoice->id
+        && $event->companyId === $invoice->company_id);
+
+    postJson('api/v1/invoices/'.$invoice->id.'/status', $data)->assertOk();
+    Event::assertDispatchedTimes(InvoiceIssued::class, 1);
 });
 
 test('search invoices', function () {
