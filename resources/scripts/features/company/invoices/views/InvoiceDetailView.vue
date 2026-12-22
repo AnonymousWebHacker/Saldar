@@ -188,6 +188,7 @@
       <BasePdfPreview
         ref="pdfPreview"
         :src="shareableLink"
+        :selected="selectedPdf"
         :title="`${invoiceData.invoice_number}.pdf`"
       />
 
@@ -317,6 +318,7 @@ import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
 import { useSidebarDetailLoader } from '@/scripts/composables/use-sidebar-detail-loader'
+import { useSelectedPdf } from '@/scripts/composables/use-selected-pdf'
 import { invoiceService } from '@/scripts/api/services/invoice.service'
 
 interface Props {
@@ -582,13 +584,24 @@ function addScrollListener(): void {
   })
 }
 
+const { selectedPdf, startPdf, cancelPdf } = useSelectedPdf()
+
 const { failed: detailFailed, load: loadInvoice, select: selectInvoice } = useSidebarDetailLoader(async (signal) => {
   const id = Number(route.params.id)
   if (!id) return
 
-  const response = await invoiceService.get(id, signal)
-  if (!signal.aborted && Number(route.params.id) === id) {
-    invoiceData.value = response.data
+  const hash = !invoiceData.value ? invoiceList.value?.find((row) => row.id === id)?.unique_hash : undefined
+  try {
+    const detail = invoiceService.get(id, signal)
+    if (hash) startPdf(`/invoices/pdf/${hash}`)
+    const response = await detail
+    if (!signal.aborted && Number(route.params.id) === id) {
+      if (hash && hash !== response.data.unique_hash) cancelPdf()
+      invoiceData.value = response.data
+    }
+  } catch (error) {
+    if (!signal.aborted) cancelPdf()
+    throw error
   }
 })
 
@@ -596,6 +609,7 @@ watch(
   () => route.params.id,
   () => {
     if (route.name !== 'invoices.view') return
+    cancelPdf()
     invoiceData.value = null
     selectInvoice()
   },

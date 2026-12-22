@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { isNative } from '@/scripts/config/runtime'
 import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
+import type { SelectedPdf } from '@/scripts/composables/use-selected-pdf'
 import {
   deliverDocument,
   fetchDocumentBlob,
@@ -18,10 +19,12 @@ interface Props {
   src: string | false
   /** Shown on the document card where the PDF is not framed */
   title?: string
+  selected?: SelectedPdf
 }
 
 const props = withDefaults(defineProps<Props>(), {
   title: '',
+  selected: undefined,
 })
 
 const { isPhone } = useBreakpoints()
@@ -47,16 +50,23 @@ function release(): void {
   loaded = null
 }
 
-async function load(path: string): Promise<void> {
+async function load(path: string, allowPrefetch = true): Promise<void> {
   release()
   const controller = new AbortController()
   request = controller
   status.value = 'loading'
 
   try {
-    const fetched = await fetchDocumentBlob(path, undefined, undefined, controller.signal)
+    const fetched = allowPrefetch && props.selected?.path === path
+      ? await props.selected.result
+      : await fetchDocumentBlob(path, undefined, undefined, controller.signal)
 
     if (controller.signal.aborted) {
+      return
+    }
+
+    if (!fetched) {
+      status.value = 'error'
       return
     }
 
@@ -76,7 +86,7 @@ async function load(path: string): Promise<void> {
 
 function retry(): void {
   if (props.src) {
-    load(props.src)
+    load(props.src, false)
   }
 }
 
