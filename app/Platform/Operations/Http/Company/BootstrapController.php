@@ -155,7 +155,7 @@ class BootstrapController extends Controller
         // Both menus are resolved against the abilities Bouncer has cached so
         // far, i.e. before the refresh further down. Keep that order.
         $mainMenu = $this->mainMenuWithModules($user);
-        $settingMenu = $this->rolePresets->visibleSettingsMenu($this->settingsMenuWithModules($user), $user);
+        $settingMenu = $this->rolePresets->visibleSettingsMenu($this->settingsMenuWithModules($user, $company->id), $user);
 
         // Every member gets this payload, so it carries no credentials: the
         // mail transport and module settings stay behind their own endpoints.
@@ -261,7 +261,7 @@ class BootstrapController extends Controller
      * Company settings module entries use the same server-side permissions
      * and role-preset visibility as the built-in settings links.
      */
-    private function settingsMenuWithModules($user): array
+    private function settingsMenuWithModules($user, int $companyId): array
     {
         $menu = $this->generateMenu('setting_menu', $user);
 
@@ -271,7 +271,8 @@ class BootstrapController extends Controller
             }
 
             $ability = $entry['ability'] ?? null;
-            if (! $user->isOwner() && (! $ability || ! $user->can($ability))) {
+            if (! $user->canManageCompanyProfile($companyId)
+                && (! $ability || ! $user->isActingIn($companyId) || ! $user->can($ability))) {
                 continue;
             }
 

@@ -90,6 +90,15 @@ test('SMS settings is a permitted company settings link and never a main menu li
         $owner->companies()->attach($company->id);
         BouncerFacade::scope()->onceTo($company->id, fn () => $owner->assign('owner'));
         $member = presetMember($company, 'preset:manager');
+        // A member holding the Propietario role is not necessarily the legal,
+        // positional owner, but is intentionally authorized for company settings.
+        $roleOwner = presetMember($company, 'owner');
+        expect($roleOwner->id)->not->toBe($company->owner_id);
+        // Reproduce an existing Owner preset without the newer module ability.
+        BouncerFacade::scope()->onceTo($company->id, fn () => BouncerFacade::disallow(presetCopy($company, 'owner'))->to($ability, null));
+        BouncerFacade::refresh();
+        expect(BouncerFacade::scope()->onceTo($company->id, fn () => $roleOwner->can($ability)))->toBeFalse();
+
         $manager = RolePreset::query()->where('key', 'manager')->firstOrFail();
         $ownerPreset = RolePreset::query()->where('key', 'owner')->firstOrFail();
 
@@ -104,6 +113,7 @@ test('SMS settings is a permitted company settings link and never a main menu li
         expect($ownerPreset->settingsMenu()['sms_manager'])->toBeTrue();
         expect($manager->settingsMenu()['sms_manager'])->toBeFalse();
         expect($load($owner))->toContain($link);
+        expect($load($roleOwner))->toContain($link);
         expect($load($member))->not->toContain($link);
 
         // The link checkbox is visibility only, not an authorization grant.
@@ -116,6 +126,7 @@ test('SMS settings is a permitted company settings link and never a main menu li
         expect($load($member->fresh()))->not->toContain($link);
         $ownerPreset->setSettingsMenu(['sms_manager' => false]);
         expect($load($owner->fresh()))->not->toContain($link);
+        expect($load($roleOwner->fresh()))->not->toContain($link);
     } finally {
         Registry::flush();
     }
