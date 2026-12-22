@@ -27,6 +27,11 @@
       {{ $t('general.copy_pdf_url') }}
     </BaseDropdownItem>
 
+    <BaseDropdownItem v-if="canShareInvoice" @click="shareByWhatsApp">
+      <BaseIcon name="ChatBubbleLeftRightIcon" class="w-5 h-5 me-3 text-subtle group-hover:text-muted" />
+      {{ $t('invoices.share_whatsapp') }}
+    </BaseDropdownItem>
+
     <!-- View Invoice -->
     <BaseDropdownItem v-if="!isDetailView && canView" :to="`/admin/invoices/${row.id}/view`">
       <BaseIcon
@@ -134,6 +139,7 @@ import { useInvoiceStore } from '../store'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import { useModalStore } from '../../../../stores/modal.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
+import { invoiceService } from '@/scripts/api/services/invoice.service'
 import { absoluteDocumentUrl } from '@/scripts/utils/documents'
 import {
   handleApiError,
@@ -186,6 +192,33 @@ const route = useRoute()
 const router = useRouter()
 
 const isDetailView = computed<boolean>(() => route.name === 'invoices.view')
+
+const canShareInvoice = computed(() =>
+  props.canSend &&
+  props.row.type !== 'CREDIT_NOTE' &&
+  ['SENT', 'VIEWED', 'COMPLETED'].includes(props.row.status)
+)
+
+async function shareByWhatsApp(): Promise<void> {
+  const target = window.open('', '_blank')
+  if (target) target.opener = null
+
+  try {
+    const url = await invoiceService.shareLink(props.row.id)
+    const message = t('invoices.share_whatsapp_message', {
+      number: props.row.invoice_number,
+      url,
+    })
+    const whatsapp = new URL('https://wa.me/')
+    whatsapp.searchParams.set('text', message)
+
+    if (target) target.location.replace(whatsapp.href)
+    else window.location.assign(whatsapp.href)
+  } catch (err) {
+    target?.close()
+    showApiErrorNotification(err)
+  }
+}
 
 const canReSendInvoice = computed<boolean>(() => {
   return (

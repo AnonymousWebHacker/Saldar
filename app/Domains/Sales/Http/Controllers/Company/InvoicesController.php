@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Sales\Application\Composition\InvoiceMailDefaults;
 use App\Domains\Sales\Application\CreditNoteService;
+use App\Domains\Sales\Application\InvoicePublicLinks;
 use App\Domains\Sales\Application\InvoiceService;
 use App\Domains\Sales\Http\Requests\ChangeInvoiceStatusRequest;
 use App\Domains\Sales\Http\Requests\CreateCreditNoteRequest;
@@ -180,6 +181,16 @@ class InvoicesController extends Controller
         dispatch(new GenerateInvoicePdfJob($invoice, true));
 
         return InvoiceResource::make($invoice);
+    }
+
+    public function shareLink(Invoice $invoice, InvoicePublicLinks $links): JsonResponse
+    {
+        $this->authorize('send invoice', $invoice);
+
+        $url = $links->forInvoice($invoice);
+        abort_if($url === null, 404);
+
+        return response()->json(['url' => $url])->header('Cache-Control', 'no-store');
     }
 
     /**

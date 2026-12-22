@@ -110,6 +110,11 @@ export const invoiceService = {
     return data
   },
 
+  async shareLink(id: number): Promise<string> {
+    const { data } = await client.post<{ url: string }>(`${API.INVOICES}/${id}/share-link`)
+    return data.url
+  },
+
   async send(payload: SendInvoicePayload): Promise<ApiResponse<Invoice>> {
     const { data } = await client.post(`${API.INVOICES}/${payload.id}/send`, payload)
     return data

@@ -40,6 +40,8 @@ until the company’s public-link expiry policy applies. A new share can replace
 an expired token. Changes of recipient or company revoke the previous token.
 New invoice emails use this same token for the invoice viewer, and the stock
 invoice PDFs point their QR to it when invoice QR printing is enabled.
+The staff invoice action `Share via WhatsApp` opens the same link in a
+prepared message. The operator selects the recipient and sends the message.
 Previously sent email links retain their existing behavior. Loading the link
 cannot start a payment. Starting checkout continues to use the existing
 explicit action and invoice/gateway validation.

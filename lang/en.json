@@ -648,6 +648,8 @@
     "mark_as_default_estimate_template_description": "If enabled, the selected template will be automatically selected for new estimates."
   },
   "invoices": {
+    "share_whatsapp": "Share via WhatsApp",
+    "share_whatsapp_message": "View invoice {number}: {url}",
     "title": "Invoices",
     "download": "Download",
     "pay_invoice": "Pay Invoice",

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Country;
@@ -261,6 +262,26 @@ test('a copy of an invoice does not keep its link', function () {
     $copy = postJson("api/v1/invoices/{$invoice->id}/clone")->assertCreated()->json('data');
 
     expect(Invoice::query()->findOrFail($copy['id'])->payment_link)->toBeNull();
+});
+
+test('the staff share action exposes a stable link only for issued invoices', function () {
+    $invoice = invoiceWithBalance($this, ['status' => Invoice::STATUS_DRAFT]);
+    $endpoint = "/api/v1/invoices/{$invoice->id}/share-link";
+
+    postJson($endpoint)->assertNotFound();
+    expect($invoice->fresh()->public_token)->toBeNull();
+
+    $invoice->update(['status' => Invoice::STATUS_SENT]);
+    $url = postJson($endpoint)->assertOk()->json('url');
+    expect($url)->toContain('/f/s_');
+    postJson($endpoint)->assertOk()->assertJsonPath('url', $url);
+
+    $foreign = Invoice::factory()->create([
+        'company_id' => Company::factory()->create()->id,
+        'status' => Invoice::STATUS_SENT,
+    ]);
+    postJson("/api/v1/invoices/{$foreign->id}/share-link")->assertForbidden();
+    expect($foreign->fresh()->public_token)->toBeNull();
 });
 
 test('the gateway CTA opens the emailed invoice and a separate POST starts checkout', function () {

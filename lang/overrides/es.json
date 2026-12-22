@@ -174,7 +174,14 @@
       "company_delete_error": "No se pudo eliminar la empresa."
     }
   },
-  "invoices": { "allocated_payments": "Pagos aplicados", "checkout_unavailable": "No se pudo abrir el pago. Revisa el saldo de la factura e inténtalo de nuevo.", "one_time": "Puntuales", "paid_status": "Estado de pago" },
+  "invoices": {
+    "share_whatsapp": "Compartir por WhatsApp",
+    "share_whatsapp_message": "Consulta la factura {number}: {url}",
+    "allocated_payments": "Pagos aplicados",
+    "checkout_unavailable": "No se pudo abrir el pago. Revisa el saldo de la factura e inténtalo de nuevo.",
+    "one_time": "Puntuales",
+    "paid_status": "Estado de pago"
+  },
   "members": { "edit_member": "Editar miembro", "updated_message": "Miembro actualizado" },
   "customers": { "full_name": "Nombre y apellidos", "applied": "Importe aplicado" },
   "payments": { "unapplied_credit": "Crédito sin aplicar", "payment_processor": "Procesador del pago" },
