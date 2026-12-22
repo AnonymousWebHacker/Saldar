@@ -73,6 +73,10 @@
       </BaseButton>
     </div>
 
+    <p v-if="loginError" class="mt-3 text-sm text-danger" role="alert">
+      {{ loginError }}
+    </p>
+
     <p v-if="ssoError" class="mt-3 text-sm text-danger" role="alert">
       {{ ssoError }}
     </p>
@@ -105,7 +109,6 @@ import { required, email, helpers } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../../../stores/auth.store'
-import { useNotificationStore } from '../../../stores/notification.store'
 
 declare global {
   interface Window {
@@ -114,7 +117,6 @@ declare global {
   }
 }
 
-const notificationStore = useNotificationStore()
 const authStore = useAuthStore()
 const { t, locale } = useI18n()
 const languages = ref<Array<{ code: string; name: string }>>([])
@@ -143,6 +145,7 @@ async function changeLanguage(event: Event): Promise<void> {
 const router = useRouter()
 const route = useRoute()
 const isLoading = ref<boolean>(false)
+const loginError = ref<string | null>(null)
 
 // Server-rendered pages a sign-in may return to. Keep in step with
 // PostLoginRedirect::SERVER_PATHS (app/Domains/Accounts/Application).
@@ -193,46 +196,41 @@ const v$ = useVuelidate(
 async function onSubmit(): Promise<void> {
   v$.value.$touch()
 
-  if (v$.value.$invalid) {
+  if (v$.value.$invalid || isLoading.value) {
     return
   }
 
   isLoading.value = true
+  loginError.value = null
 
   try {
     await authStore.login(authStore.loginData)
-
-    // Honour a ?next= query param if present (set by the 401 response
-    // interceptor so users land back on the page they were trying to
-    // reach). Sanitize to same-origin paths only — reject protocol-
-    // relative (`//evil.com`) and absolute URLs so a crafted link
-    // can never open-redirect.
-    const nextRaw = typeof route.query.next === 'string' ? route.query.next : ''
-    const safeNext =
-      nextRaw.startsWith('/') && !nextRaw.startsWith('//')
-        ? nextRaw
-        : '/admin/dashboard'
-
-    // Pages the server renders itself, such as the OAuth consent screen, are
-    // not SPA routes: load them with a full navigation.
-    if (isServerRedirectPath(safeNext)) {
-      window.location.assign(safeNext)
-      return
-    }
-
-    router.push(safeNext)
-
-    notificationStore.showNotification({
-      type: 'success',
-      message: 'Logged in successfully.',
-    })
   } catch (err: unknown) {
-    const { handleApiError } = await import('../../../utils/error-handling')
-    const normalized = handleApiError(err)
-    notificationStore.showNotification({
-      type: 'error',
-      message: normalized.message,
-    })
+    const { getErrorTranslationKey, handleApiError } = await import('../../../utils/error-handling')
+    const { message } = handleApiError(err)
+    const key = getErrorTranslationKey(message)
+    loginError.value = key ? t(key) : message
+    isLoading.value = false
+    return
+  }
+
+  const next = typeof route.query.next === 'string' ? route.query.next : ''
+  const destination =
+    /^\/(?!\/)/.test(next) && !/[\\\x00-\x1f\x7f]/.test(next)
+      ? next
+      : '/admin/dashboard'
+
+  // Consent and other server-rendered routes must go through Laravel.
+  if (isServerRedirectPath(destination)) {
+    window.location.replace(destination)
+    return
+  }
+
+  try {
+    await router.replace(destination)
+  } catch {
+    window.location.replace(destination)
+  } finally {
     isLoading.value = false
   }
 }

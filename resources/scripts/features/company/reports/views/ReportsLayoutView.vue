@@ -90,10 +90,13 @@ function onDownload() {
       :help="$t(`page_help.${reportHelp}`)"
       :title="$t('reports.report', 2)"
     >
-      <BaseBreadcrumb>
-        <BaseBreadcrumbItem :title="$t('general.home')" to="/admin/dashboard" />
-        <BaseBreadcrumbItem :title="$t('reports.report', 2)" to="#" active />
-      </BaseBreadcrumb>
+      <RouterLink
+        to="/admin/dashboard"
+        class="order-first mb-1.5 inline-flex w-fit items-center gap-1 text-sm text-muted hover:text-heading"
+      >
+        <BaseIcon name="ChevronLeftIcon" class="size-4" aria-hidden="true" />
+        {{ $t('general.go_back') }}
+      </RouterLink>
 
       <template #actions>
         <BaseButton
