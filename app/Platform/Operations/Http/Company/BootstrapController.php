@@ -128,7 +128,7 @@ class BootstrapController extends Controller
     {
         return array_merge($this->envelope($user, Currency::first(), $shell), [
             'companies' => CompanyResource::collection($memberships),
-            'main_menu' => $this->generateMenu('admin_menu', $user),
+            'main_menu' => $this->adminMenuWithModules($user),
             'admin_mode' => true,
         ]);
     }
@@ -222,6 +222,34 @@ class BootstrapController extends Controller
                 'name' => 'module-'.$slug,
                 'group' => $entry['group'] ?? 'modules',
                 'group_label' => $entry['group_label'] ?? 'navigation.modules',
+                'priority' => $entry['priority'] ?? 100,
+            ];
+        }
+
+        return $menu;
+    }
+
+    /** Global module pages are never included in a company's navigation. */
+    private function adminMenuWithModules($user): array
+    {
+        $menu = $this->generateMenu('admin_menu', $user);
+        if (! $user->isSuperAdmin()) {
+            return $menu;
+        }
+
+        foreach (ModuleRegistry::allMenu() as $slug => $entry) {
+            $link = $entry['admin_link'] ?? null;
+            if (! is_string($link) || ! str_starts_with($link, '/admin/administration/')) {
+                continue;
+            }
+
+            $menu[] = [
+                'title' => __($entry['admin_title'] ?? $entry['title']),
+                'link' => $link,
+                'icon' => $entry['icon'],
+                'name' => 'admin-module-'.$slug,
+                'group' => 1,
+                'group_label' => '',
                 'priority' => $entry['priority'] ?? 100,
             ];
         }

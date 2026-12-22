@@ -82,6 +82,7 @@ test('SMS settings is a permitted company settings link and never a main menu li
         Registry::registerMenu('sms-manager', [
             'title' => 'SMS Manager', 'link' => $link, 'icon' => 'ChatBubbleLeftRightIcon',
             'group' => 'company-settings', 'ability' => $ability,
+            'admin_title' => 'SMS Manager', 'admin_link' => '/admin/administration/modules/sms-manager/manage',
         ]);
 
         $company = presetCompany();
@@ -95,7 +96,7 @@ test('SMS settings is a permitted company settings link and never a main menu li
         $load = function (User $user) use ($company, $link): array {
             Sanctum::actingAs($user, ['*']);
             $payload = getJson('/api/v1/bootstrap', ['company' => $company->id])->assertOk()->json();
-            expect(array_column($payload['main_menu'], 'link'))->not->toContain($link);
+            expect(array_column($payload['main_menu'], 'link'))->not->toContain($link, '/admin/administration/modules/sms-manager/manage');
 
             return array_column($payload['setting_menu'], 'link');
         };

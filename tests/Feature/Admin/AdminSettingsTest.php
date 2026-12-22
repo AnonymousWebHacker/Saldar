@@ -56,6 +56,23 @@ test('super admin bootstrap uses administration mode when requested', function (
         ->assertJsonCount(0, 'setting_menu');
 });
 
+test('SMS Manager global link is shown only in the administration sidebar', function () {
+    \InvoiceShelf\Modules\Registry::flush();
+    try {
+        \InvoiceShelf\Modules\Registry::registerMenu('sms-manager', [
+            'title' => 'Notificaciones por SMS', 'link' => '/admin/settings/sms-manager', 'icon' => 'ChatBubbleLeftRightIcon',
+            'group' => 'company-settings', 'ability' => 'sms-manager:manage-settings',
+            'admin_title' => 'SMS Manager', 'admin_link' => '/admin/administration/modules/sms-manager/manage',
+        ]);
+        $global = getJson('/api/v1/bootstrap?admin_mode=1')->assertOk()->json('main_menu');
+        expect(array_column($global, 'link'))->toContain('/admin/administration/modules/sms-manager/manage')->not->toContain('/admin/settings/sms-manager');
+        $company = getJson('/api/v1/bootstrap')->assertOk()->json('main_menu');
+        expect(array_column($company, 'link'))->not->toContain('/admin/administration/modules/sms-manager/manage', '/admin/settings/sms-manager');
+    } finally {
+        \InvoiceShelf\Modules\Registry::flush();
+    }
+});
+
 test('bootstrap without administration mode hydrates the selected company', function () {
     $companyId = User::find(1)->companies()->first()->id;
 
