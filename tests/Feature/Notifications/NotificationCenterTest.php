@@ -42,7 +42,7 @@ beforeEach(function () {
  */
 function companyMember(int $companyId, ?string $role = null): User
 {
-    $member = User::factory()->create();
+    $member = User::factory()->create(['role' => 'user']);
     $member->companies()->attach($companyId);
 
     if ($role !== null) {
@@ -71,12 +71,14 @@ test('a company notice reaches the members who may see that kind of record, and 
     $bystander = companyMember($this->companyId);
     $otherCompany = Company::factory()->create();
     $outsider = companyMember((int) $otherCompany->id, 'owner');
+    $platformAdmin = User::factory()->create(['role' => 'super admin']);
+    $platformAdmin->companies()->attach($otherCompany);
 
     $sent = app(NotificationCenter::class)->send(viewedMessage($invoice));
 
     expect($sent)->toBe(2);
     Notification::assertSentTo([$this->owner, $reader], AppNotification::class);
-    Notification::assertNotSentTo([$bystander, $outsider], AppNotification::class);
+    Notification::assertNotSentTo([$bystander, $outsider, $platformAdmin], AppNotification::class);
 });
 
 test('whoever did it can be left out', function () {

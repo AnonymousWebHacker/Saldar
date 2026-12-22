@@ -297,6 +297,7 @@ test('someone no longer in the company is not told about its schedules', functio
     Notification::fake();
     overdueSchedule($this, ['notify_creator' => true], '2026-06-01 00:00:00');
     $this->user->companies()->detach($this->companyId);
+    $this->assertDatabaseMissing('user_company', ['user_id' => $this->user->id, 'company_id' => $this->companyId]);
 
     artisan('recurring-costs:generate')->assertSuccessful();
 

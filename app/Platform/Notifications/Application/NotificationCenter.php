@@ -130,7 +130,9 @@ class NotificationCenter
         }
 
         if ($type->isPersonal()) {
-            $member = $to !== null && ($message->companyId === null || $to->hasCompany($message->companyId));
+            // A notification can run after the request's membership check is stale.
+            $member = $to !== null && ($message->companyId === null
+                || $to->companies()->wherePivot('company_id', $message->companyId)->exists());
 
             return collect($member ? [$to] : []);
         }
