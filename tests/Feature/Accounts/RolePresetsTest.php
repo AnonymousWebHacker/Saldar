@@ -211,14 +211,14 @@ describe('the super administrator', function () {
 
         putJson("api/v1/super-admin/role-presets/{$owner->id}", [
             'title' => 'Propietario',
-            'abilities' => ['view-invoice'],
+            'abilities' => ['view-exchange-rate-provider', 'view-invoice'],
             'settings_menu' => $visibility,
         ])->assertOk()
             ->assertJsonPath('data.title', 'Propietario')
             ->assertJsonPath('data.settings_menu', $visibility)
-            ->assertJsonPath('data.abilities', ['view-invoice']);
+            ->assertJsonPath('data.abilities', ['view-invoice', 'view-exchange-rate-provider']);
 
-        expect(heldAbilities(presetCopy($this->company, 'owner')))->toBe(['view-invoice']);
+        expect(heldAbilities(presetCopy($this->company, 'owner')))->toBe(['view-exchange-rate-provider', 'view-invoice']);
 
         $settings = [
             ['link' => '/admin/settings/preferences'],

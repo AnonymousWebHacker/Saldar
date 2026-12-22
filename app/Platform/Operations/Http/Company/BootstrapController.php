@@ -142,6 +142,9 @@ class BootstrapController extends Controller
         // where admin mode has already been ruled out, and the menus describe
         // the same company the payload does.
         $request->headers->set('company', (string) $company->id);
+        if (array_key_exists('owner_id', $company->getAttributes())) {
+            $request->attributes->set(Company::class, $company);
+        }
 
         // Both menus are resolved against the abilities Bouncer has cached so
         // far, i.e. before the refresh further down. Keep that order.

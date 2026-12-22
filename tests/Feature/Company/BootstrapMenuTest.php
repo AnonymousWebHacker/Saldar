@@ -19,7 +19,9 @@ beforeEach(function () {
 
     // Navigation is only registered at boot once the schema exists, which the
     // in-memory test database does not until after boot.
-    app()->getProvider(AppServiceProvider::class)->addMenus();
+    if (! Menu::get('main_menu')) {
+        app()->getProvider(AppServiceProvider::class)->addMenus();
+    }
 });
 
 test('owner-only navigation survives the first bootstrap after login', function () {
@@ -117,6 +119,10 @@ test('opt-in shell bootstrap sends less data without changing company permission
 
         $legacy['config'] = array_intersect_key($legacy['config'], $compact['config']);
         unset($legacy['current_user']['companies']);
+        foreach ($legacy['companies'] as &$entry) {
+            unset($entry['logo_path']);
+        }
+        unset($entry, $legacy['current_company']['logo_path']);
         expect($compact)->toEqual($legacy);
         expect(strlen($shell->getContent()))->toBeLessThan(strlen($full->getContent()));
     }
@@ -147,17 +153,32 @@ test('shell batches company profiles without exposing another company QR', funct
                     && in_array('catalog_type', $query['bindings'], true)
             )->count();
 
-            return [$companies, $profiles, count($db->getQueryLog())];
+            $roleTitles = collect($db->getQueryLog())->filter(
+                fn (array $query): bool => str_contains($query['query'], 'select "roles"."title"')
+                    || str_contains($query['query'], '"assigned_roles"."scope", "roles"."title"')
+            )->count();
+
+            $companyLookups = collect($db->getQueryLog())->filter(
+                fn (array $query): bool => str_starts_with($query['query'], 'select * from "companies" where "companies"."id" =')
+            )->count();
+
+            return [$companies, $profiles, $roleTitles, $companyLookups];
         } finally {
             $db->disableQueryLog();
             $db->flushQueryLog();
         }
     };
 
-    [$legacy, $legacyProfiles] = $measure('');
-    [$shell, $shellProfiles] = $measure('?view=shell');
+    [$legacy, $legacyProfiles, $legacyRoleTitles] = $measure('');
+    [$shell, $shellProfiles, $shellRoleTitles, $shellCompanyLookups] = $measure('?view=shell');
+    foreach ($legacy as &$entry) {
+        unset($entry['logo_path']);
+    }
+    unset($entry);
     expect($shell)->toEqual($legacy);
     expect($shellProfiles)->toBe(1)->toBeLessThan($legacyProfiles);
+    expect($shellCompanyLookups)->toBe(0);
+    expect($shellRoleTitles)->toBe(1)->toBeLessThan($legacyRoleTitles);
     foreach ($others as $company) {
         $entry = collect($shell)->firstWhere('id', $company->id);
         expect($entry['has_yape_qr'])->toBeTrue();

@@ -552,11 +552,17 @@ class User extends Authenticatable implements HasMedia
      */
     public function isOwner(): bool
     {
+        $companyId = request()->header('company');
+        $resolved = request()->attributes->get(Company::class);
+        if ($resolved instanceof Company && (int) $companyId === $resolved->id) {
+            return (int) $this->id === (int) $resolved->owner_id;
+        }
+
         if (! Schema::hasColumn('companies', 'owner_id')) {
             return $this->hasLegacyAdminRole();
         }
 
-        $active = Company::find(request()->header('company'));
+        $active = Company::find($companyId);
 
         return $active && $this->id == $active->owner_id;
     }

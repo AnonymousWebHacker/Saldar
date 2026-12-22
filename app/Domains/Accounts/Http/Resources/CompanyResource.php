@@ -3,9 +3,11 @@
 namespace App\Domains\Accounts\Http\Resources;
 
 use App\Domains\Accounts\Models\CompanySetting;
+use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Http\Resources\AddressResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
@@ -25,12 +27,14 @@ class CompanyResource extends JsonResource
 
     private const WORKSPACE_PROFILES = 'accounts.company-resource.workspace-profiles';
 
+    private const WORKSPACE_ROLES = 'accounts.company-resource.workspace-roles';
+
     /**
      * Prime data only for the caller's already authorized memberships.
      */
     public static function preloadWorkspaceList(Request $request, Collection $memberships): void
     {
-        if ($memberships->count() < 2) {
+        if ($memberships->isEmpty()) {
             return;
         }
 
@@ -42,6 +46,15 @@ class CompanyResource extends JsonResource
             ->get(['company_id', 'option', 'value'])
             ->groupBy('company_id')
             ->map(fn ($settings) => $settings->pluck('value', 'option'));
+
+        $viewer = $request->user();
+        $roles = self::roleAssignments($viewer)
+            ->whereIn('assigned_roles.scope', $memberships->modelKeys())
+            ->orderBy('assigned_roles.role_id')
+            ->get(['assigned_roles.scope', 'roles.title'])
+            ->unique('scope')
+            ->pluck('title', 'scope');
+        $request->attributes->set(self::WORKSPACE_ROLES, $roles);
 
         $request->attributes->set(self::WORKSPACE_PROFILES, $memberships->mapWithKeys(
             fn ($company) => [$company->id => $profiles->get($company->id, collect())],
@@ -73,7 +86,7 @@ class CompanyResource extends JsonResource
             'vat_id' => $company->vat_id,
             'tax_id' => $company->tax_id,
             'logo' => $company->logo,
-            'logo_path' => $company->logo_path,
+            ...($profiles === null ? ['logo_path' => $company->logo_path] : []),
             'unique_hash' => $company->unique_hash,
             'owner_id' => $company->owner_id,
             'slug' => $company->slug,
@@ -87,7 +100,7 @@ class CompanyResource extends JsonResource
                 $company->relationLoaded('owner'),
                 fn () => new UserResource($company->owner)
             ),
-            'user_role' => $this->assignedRoleTitle(),
+            'user_role' => $this->assignedRoleTitle($request),
             'fields' => $this->when(
                 $this->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($this->fields)
@@ -102,22 +115,32 @@ class CompanyResource extends JsonResource
      * company other than the active one. Null when nobody is signed in, and
      * null when the account has no assignment here.
      */
-    private function assignedRoleTitle(): ?string
+    private function assignedRoleTitle(Request $request): ?string
     {
+        if ($roles = $request->attributes->get(self::WORKSPACE_ROLES)) {
+            return $roles->get($this->id);
+        }
+
         $viewer = Auth::user();
 
         if ($viewer === null) {
             return null;
         }
 
+        return self::roleAssignments($viewer)
+            ->where('assigned_roles.scope', $this->id)
+            ->orderBy('assigned_roles.role_id')
+            ->value('roles.title');
+    }
+
+    private static function roleAssignments(User $viewer): Builder
+    {
         return DB::query()
             ->from('assigned_roles')
             ->join('roles', 'assigned_roles.role_id', '=', 'roles.id')
             ->where([
                 ['assigned_roles.entity_type', '=', $viewer->getMorphClass()],
                 ['assigned_roles.entity_id', '=', $viewer->id],
-                ['assigned_roles.scope', '=', $this->id],
-            ])
-            ->value('roles.title');
+            ]);
     }
 }

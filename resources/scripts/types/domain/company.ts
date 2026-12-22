@@ -15,7 +15,7 @@ export interface Company {
   vat_id: string | null
   tax_id: string | null
   logo: string | null
-  logo_path: string | null
+  logo_path?: string | null
   unique_hash: string
   owner_id: number
   slug: string

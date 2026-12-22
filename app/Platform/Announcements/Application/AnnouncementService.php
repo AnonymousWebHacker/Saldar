@@ -26,18 +26,25 @@ class AnnouncementService
     public function activeFor(User $user, ?int $companyId): array
     {
         $admin = $this->isAdmin($user, $companyId);
-        $locale = UserLocale::for($user, $companyId);
-
-        $dismissed = AnnouncementDismissal::query()
-            ->where('user_id', $user->id)
-            ->pluck('updated_at', 'announcement_id');
-
-        return Announcement::query()
+        $announcements = Announcement::query()
             ->live()
             ->when(! $admin, fn ($query) => $query->where('audience', 'everyone'))
             ->orderByRaw("case level when 'critical' then 0 when 'warning' then 1 else 2 end")
             ->latest('id')
-            ->get()
+            ->get();
+
+        if ($announcements->isEmpty()) {
+            return [];
+        }
+
+        $locale = UserLocale::for($user, $companyId);
+
+        $dismissed = AnnouncementDismissal::query()
+            ->where('user_id', $user->id)
+            ->whereIn('announcement_id', $announcements->modelKeys())
+            ->pluck('updated_at', 'announcement_id');
+
+        return $announcements
             ->reject(fn (Announcement $announcement): bool => isset($dismissed[$announcement->id])
                 && $dismissed[$announcement->id]->greaterThanOrEqualTo($announcement->updated_at))
             ->map(fn (Announcement $announcement): array => $this->present($announcement, $locale))
