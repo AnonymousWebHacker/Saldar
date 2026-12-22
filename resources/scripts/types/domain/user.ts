@@ -50,7 +50,7 @@ export interface User {
   can_manage_company_profile?: boolean
   is_super_admin: boolean
   roles: Role[]
-  formatted_created_at: string
+  formatted_created_at?: string
   currency?: Currency
   companies?: Company[]
   /** Answers to the user's own custom fields, when they have any. */

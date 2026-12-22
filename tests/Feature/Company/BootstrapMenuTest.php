@@ -185,3 +185,32 @@ test('shell batches company profiles without exposing another company QR', funct
         expect($entry)->not->toHaveKey('yape_qr');
     }
 });
+
+test('navigation bootstrap leaves profile details to their own endpoints', function () {
+    $user = User::findOrFail(1);
+    $company = $user->companies()->firstOrFail();
+    $company->address()->updateOrCreate([], ['city' => 'Lima']);
+    CompanySetting::setSettings(['module.payment-gateway-manager.yape_qr' => 'existing-qr'], $company->id);
+    Sanctum::actingAs($user, ['*']);
+    $this->withHeaders(['company' => $company->id]);
+
+    $navigation = $this->getJson('/api/v1/bootstrap?view=navigation')->assertOk()
+        ->assertJsonPath('current_company_id', $company->id)
+        ->assertJsonPath('companies.0.has_yape_qr', true)
+        ->assertJsonMissingPath('companies.0.yape_qr')
+        ->assertJsonMissingPath('companies.0.address')
+        ->assertJsonMissingPath('current_user.formatted_created_at')
+        ->assertJsonMissingPath('pending_invitations');
+
+    $shell = $this->getJson('/api/v1/bootstrap?view=shell')->assertOk()
+        ->assertJsonPath('companies.0.address.city', 'Lima')
+        ->assertJsonPath('companies.0.yape_qr', 'existing-qr');
+
+    expect($navigation->json('main_menu'))->toEqual($shell->json('main_menu'));
+    expect($navigation->json('current_user_abilities'))->toEqual($shell->json('current_user_abilities'));
+
+    $this->getJson('/api/v1/current-company')->assertOk()
+        ->assertJsonPath('data.address.city', 'Lima')
+        ->assertJsonPath('data.yape_qr', 'existing-qr');
+    $this->getJson('/api/v1/me')->assertOk()->assertJsonStructure(['data' => ['formatted_created_at']]);
+});

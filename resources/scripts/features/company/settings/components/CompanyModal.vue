@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bootstrapService } from '@/scripts/api/services/bootstrap.service'
 import { computed, ref, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -67,16 +68,17 @@ const v$ = useVuelidate(rules, { newCompanyForm })
 
 async function getInitials(): Promise<void> {
   isFetchingInitialData.value = true
-  await globalStore.fetchCurrencies()
-  await globalStore.fetchCountries()
-
-  newCompanyForm.currency = companyStore.selectedCompanyCurrency?.id ?? ''
-  newCompanyForm.address.country_id =
-    (companyStore.selectedCompany as Record<string, unknown>)?.address
-      ? ((companyStore.selectedCompany as Record<string, unknown>).address as Record<string, unknown>)?.country_id as number | null
-      : null
-
-  isFetchingInitialData.value = false
+  try {
+    const [, , company] = await Promise.all([
+      globalStore.fetchCurrencies(),
+      globalStore.fetchCountries(),
+      companyStore.selectedCompany ? bootstrapService.getCurrentCompany() : null,
+    ])
+    newCompanyForm.currency = companyStore.selectedCompanyCurrency?.id ?? ''
+    newCompanyForm.address.country_id = company?.data.address?.country_id ?? null
+  } finally {
+    isFetchingInitialData.value = false
+  }
 }
 
 function onFileInputChange(fileName: string, file: string): void {

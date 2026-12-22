@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { required, minLength, email, helpers } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
@@ -17,6 +17,8 @@ const globalStore = useGlobalStore()
 const companyStore = useCompanyStore()
 const { t } = useI18n()
 
+const isLoading = ref(true)
+const isReady = ref(false)
 const isSaving = ref<boolean>(false)
 const userForm = computed(() => userStore.userForm)
 
@@ -36,6 +38,16 @@ const customFields = useCustomFields({
   storeProp: 'user',
   type: 'User',
   isEdit: () => true,
+})
+
+onMounted(async () => {
+  try {
+    const { data } = await userStore.fetchCurrentUser()
+    customFieldHolder.user.fields = data.fields ?? []
+    isReady.value = true
+  } finally {
+    isLoading.value = false
+  }
 })
 
 const selectedLanguage = computed<string>({
@@ -91,7 +103,7 @@ async function updateGeneral(): Promise<void> {
 </script>
 
 <template>
-  <form @submit.prevent="updateGeneral">
+  <form v-if="isReady" @submit.prevent="updateGeneral">
     <BaseSettingCard
       :title="$t('settings.account_settings.general')"
       :description="$t('settings.account_settings.section_description')"
@@ -150,4 +162,5 @@ async function updateGeneral(): Promise<void> {
       </BaseButton>
     </BaseSettingCard>
   </form>
+  <p v-else-if="isLoading" role="status" class="text-muted">{{ $t('general.loading') }}</p>
 </template>

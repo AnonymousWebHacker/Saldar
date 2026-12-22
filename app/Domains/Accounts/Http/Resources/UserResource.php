@@ -22,6 +22,15 @@ class UserResource extends JsonResource
 {
     private bool $includeCompanies = true;
 
+    private bool $includeProfileDetails = true;
+
+    public function withoutProfileDetails(): self
+    {
+        $this->includeProfileDetails = false;
+
+        return $this;
+    }
+
     public function withoutCompanies(): self
     {
         $this->includeCompanies = false;
@@ -65,7 +74,7 @@ class UserResource extends JsonResource
             'can_manage_company_profile' => $user->canManageCompanyProfile((int) $request->header('company')),
             'is_super_admin' => $user->isSuperAdmin(),
             'roles' => $user->roles,
-            'formatted_created_at' => $user->formattedCreatedAt,
+            'formatted_created_at' => $this->when($this->includeProfileDetails, fn () => $user->formattedCreatedAt),
             'currency' => $this->when(
                 $user->currency !== null,
                 fn () => new CurrencyResource($user->currency)
@@ -75,7 +84,7 @@ class UserResource extends JsonResource
                 fn () => CompanyResource::collection($user->companies)
             ),
             'fields' => $this->when(
-                $this->fields->isNotEmpty(),
+                $this->includeProfileDetails && $this->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($this->fields)
             ),
         ];

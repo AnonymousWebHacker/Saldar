@@ -50,7 +50,9 @@ class BootstrapController extends Controller
      */
     public function __invoke(Request $request)
     {
-        $shell = $request->query('view') === 'shell';
+        $navigation = $request->query('view') === 'navigation';
+        $shell = $navigation || $request->query('view') === 'shell';
+        $request->attributes->set(CompanyResource::NAVIGATION_ONLY, $navigation);
 
         $user = $request->user();
         $memberships = $user->companies;
@@ -88,6 +90,10 @@ class BootstrapController extends Controller
         if ($shell) {
             $userResource->withoutCompanies();
         }
+        $navigation = request()->attributes->get(CompanyResource::NAVIGATION_ONLY);
+        if ($navigation) {
+            $userResource->withoutProfileDetails();
+        }
 
         return [
             'current_user' => $userResource,
@@ -107,9 +113,9 @@ class BootstrapController extends Controller
             'main_menu' => [],
             'setting_menu' => [],
             'modules' => [],
-            'pending_invitations' => CompanyInvitationResource::collection(
+            ...($navigation ? [] : ['pending_invitations' => CompanyInvitationResource::collection(
                 $this->openInvitations($user)
-            ),
+            )]),
             'announcements' => $this->announcements->activeFor($user, $companyId),
         ];
     }

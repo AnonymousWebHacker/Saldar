@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { reactive, ref, computed } from 'vue'
+import { reactive, ref, computed, onMounted } from 'vue'
+import { bootstrapService } from '@/scripts/api/services/bootstrap.service'
+import { handleApiError } from '@/scripts/utils/error-handling'
 import { useI18n } from 'vue-i18n'
 import { required, minLength, helpers } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
@@ -37,6 +39,8 @@ const globalStore = useGlobalStore()
 const modalStore = useModalStore()
 const { t } = useI18n()
 
+const isLoading = ref(true)
+const isReady = ref(false)
 const isSaving = ref<boolean>(false)
 const yapeQr = ref<string | null>()
 const qrError = ref('')
@@ -90,9 +94,33 @@ const logoFileBlob = ref<string | null>(null)
 const logoFileName = ref<string | null>(null)
 const isCompanyLogoRemoved = ref<boolean>(false)
 
-if (companyForm.logo) {
-  previewLogo.value.push({ image: companyForm.logo })
-}
+onMounted(async () => {
+  try {
+    const { data } = await bootstrapService.getCurrentCompany()
+    if (companyStore.selectedCompany?.id !== data.id) return
+
+    companyStore.selectedCompany = data
+    companyForm.catalog_type = data.catalog_type ?? 'products'
+    companyForm.name = data.name
+    companyForm.logo = data.logo
+    companyForm.tax_id = data.tax_id
+    companyForm.vat_id = data.vat_id
+    for (const key of Object.keys(companyForm.address) as (keyof CompanyFormData['address'])[]) {
+      if (key === 'country_id') {
+        companyForm.address.country_id = data.address?.country_id ?? null
+      } else {
+        companyForm.address[key] = data.address?.[key] ?? ''
+      }
+    }
+    customFieldHolder.company.fields = data.fields ?? []
+    if (data.logo) previewLogo.value = [{ image: data.logo }]
+    isReady.value = true
+  } catch (error) {
+    handleApiError(error)
+  } finally {
+    isLoading.value = false
+  }
+})
 
 const rules = computed(() => ({
   name: {
@@ -187,7 +215,7 @@ async function updateCompanyData(): Promise<void> {
 </script>
 
 <template>
-  <form @submit.prevent="updateCompanyData">
+  <form v-if="isReady" @submit.prevent="updateCompanyData">
     <BaseSettingCard
       :title="$t('settings.company_info.company_info')"
       :description="$t('settings.company_info.section_description')"
@@ -354,4 +382,5 @@ async function updateCompanyData(): Promise<void> {
 
     </BaseSettingCard>
   </form>
+  <p v-else-if="isLoading" role="status" class="text-muted">{{ $t('general.loading') }}</p>
 </template>

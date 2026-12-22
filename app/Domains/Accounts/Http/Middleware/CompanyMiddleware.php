@@ -39,6 +39,17 @@ class CompanyMiddleware
             return $next($request);
         }
 
+        // The bootstrap response already needs the membership list.
+        if ($request->routeIs('staff.bootstrap')) {
+            $company = $actor->companies->find($requested) ?? $actor->companies->first();
+            if ($company !== null) {
+                $request->headers->set('company', $company->id);
+                $request->attributes->set(self::VERIFIED_MEMBERSHIP, [(int) $actor->id, (int) $company->id]);
+            }
+
+            return $next($request);
+        }
+
         if ($requested && $actor->hasCompany($requested)) {
             $request->attributes->set(self::VERIFIED_MEMBERSHIP, [(int) $actor->id, (int) $requested]);
 

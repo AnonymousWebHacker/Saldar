@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\DB;
  */
 class CompanyResource extends JsonResource
 {
+    public const NAVIGATION_ONLY = 'accounts.company-resource.navigation-only';
+
     private const PROFILE_KEYS = ['appearance', 'catalog_type', 'module.payment-gateway-manager.yape_qr'];
 
     private const WORKSPACE_PROFILES = 'accounts.company-resource.workspace-profiles';
@@ -38,7 +40,9 @@ class CompanyResource extends JsonResource
             return;
         }
 
-        $memberships->loadMissing(['address.country', 'address.user', 'fields.customField', 'media']);
+        $memberships->loadMissing($request->attributes->get(self::NAVIGATION_ONLY)
+            ? ['media']
+            : ['address.country', 'address.user', 'fields.customField', 'media']);
 
         $profiles = CompanySetting::query()
             ->whereIn('company_id', $memberships->modelKeys())
@@ -67,6 +71,7 @@ class CompanyResource extends JsonResource
     public function toArray($request): array
     {
         $company = $this->resource;
+        $navigation = $request->attributes->get(self::NAVIGATION_ONLY);
 
         $profiles = $request->attributes->get(self::WORKSPACE_PROFILES);
         $profile = $profiles?->get($company->id)
@@ -79,7 +84,7 @@ class CompanyResource extends JsonResource
             'catalog_type' => $profile->get('catalog_type') ?: 'products',
             'has_yape_qr' => filled($profile->get('module.payment-gateway-manager.yape_qr')),
             'yape_qr' => $this->when(
-                (int) $request->header('company') === $company->id
+                ! $navigation && (int) $request->header('company') === $company->id
                     && $request->user()?->canManageCompanyProfile($company->id),
                 fn () => $profile->get('module.payment-gateway-manager.yape_qr') ?: null
             ),
@@ -93,7 +98,7 @@ class CompanyResource extends JsonResource
             'created_at' => $company->created_at,
             'updated_at' => $company->updated_at,
             'address' => $this->when(
-                $company->address !== null,
+                ! $navigation && $company->address !== null,
                 fn () => new AddressResource($company->address)
             ),
             'owner' => $this->when(
@@ -102,7 +107,7 @@ class CompanyResource extends JsonResource
             ),
             'user_role' => $this->assignedRoleTitle($request),
             'fields' => $this->when(
-                $this->fields->isNotEmpty(),
+                ! $navigation && $this->fields->isNotEmpty(),
                 fn () => CustomFieldValueResource::collection($this->fields)
             ),
         ];
