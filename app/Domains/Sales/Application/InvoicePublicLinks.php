@@ -11,9 +11,9 @@ final class InvoicePublicLinks
 {
     public const TOKEN_PATTERN = 's_[a-f0-9]{32}';
 
-    public function forInvoice(Invoice $invoice): ?string
+    public function forInvoice(Invoice $invoice, bool $prepareDraft = false): ?string
     {
-        $query = $this->issuedInvoices()
+        $query = $this->issuedInvoices($prepareDraft)
             ->whereKey($invoice->id)
             ->where('company_id', $invoice->company_id)
             ->where('customer_id', $invoice->customer_id);
@@ -55,10 +55,13 @@ final class InvoicePublicLinks
             : null;
     }
 
-    private function issuedInvoices(): Builder
+    private function issuedInvoices(bool $includeDraft = false): Builder
     {
         return Invoice::query()
             ->where('type', Invoice::TYPE_INVOICE)
-            ->whereIn('status', [Invoice::STATUS_SENT, Invoice::STATUS_VIEWED, Invoice::STATUS_COMPLETED]);
+            ->whereIn('status', [
+                Invoice::STATUS_SENT, Invoice::STATUS_VIEWED, Invoice::STATUS_COMPLETED,
+                ...($includeDraft ? [Invoice::STATUS_DRAFT] : []),
+            ]);
     }
 }

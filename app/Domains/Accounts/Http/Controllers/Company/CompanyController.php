@@ -45,7 +45,12 @@ class CompanyController extends Controller
 
         $this->authorize('manage company profile', $company);
 
-        $company->update($request->getCompanyPayload());
+        $payload = $request->getCompanyPayload();
+        if (array_key_exists('tax_id', $payload) && $payload['tax_id'] !== $company->tax_id) {
+            abort_unless((int) $request->user()->id === (int) $company->owner_id, 403);
+        }
+
+        $company->update($payload);
 
         $address = (array) $request->input('address');
 

@@ -18,9 +18,8 @@ use Illuminate\Queue\SerializesModels;
  * The invoice as its customer receives it.
  *
  * Assembling the message has a side effect. Every send is first written to
- * the email log, and the hashid of that row is the token behind the
- * "view your invoice" link, so the row has to exist — and carry its token —
- * before the body reaches the markdown view.
+ * the email log. The log token remains the fallback for documents without
+ * a short public invoice link.
  *
  * The PDF rides along only when the caller left a renderer in the payload;
  * whether it did is the company's attachment setting talking, decided
@@ -57,9 +56,9 @@ class SendInvoiceMail extends Mailable
      */
     public function build()
     {
-        $this->data['url'] = CustomerUrl::route('invoice', [
-            'email_log' => $this->logDelivery(),
-        ]);
+        $token = $this->logDelivery();
+        $this->data['url'] = $this->data['public_invoice_url']
+            ?? CustomerUrl::route('invoice', ['email_log' => $token]);
 
         $payload = $this->data;
 

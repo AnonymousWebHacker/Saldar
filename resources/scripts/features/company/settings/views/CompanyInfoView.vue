@@ -10,6 +10,7 @@ import { useCustomFields } from '@/scripts/features/shared/custom-fields/use-cus
 import type { CustomFieldValue } from '@/scripts/types/domain/custom-field'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useCompanyStore } from '../../../../stores/company.store'
+import { useUserStore } from '../../../../stores/user.store'
 import { useModalStore } from '../../../../stores/modal.store'
 
 interface CompanyFormData {
@@ -37,6 +38,10 @@ interface FilePreview {
 const companyStore = useCompanyStore()
 const globalStore = useGlobalStore()
 const modalStore = useModalStore()
+const userStore = useUserStore()
+const canEditTaxId = computed(() =>
+  !!userStore.currentUser && userStore.currentUser.id === companyStore.selectedCompany?.owner_id
+)
 const { t } = useI18n()
 
 const isLoading = ref(true)
@@ -71,6 +76,10 @@ const companyForm = reactive<CompanyFormData>({
     zip: companyStore.selectedCompany?.address?.zip ?? '',
   },
 })
+
+const isPeruvianCompany = computed(() =>
+  globalStore.countries.some(country => country.id === companyForm.address.country_id && country.code === 'PE')
+)
 
 const customFieldScope = 'companyCustomFields'
 
@@ -181,7 +190,7 @@ async function updateCompanyData(): Promise<void> {
       catalog_type: companyForm.catalog_type,
       ...(yapeQr.value !== undefined ? { yape_qr: yapeQr.value } : {}),
       name: companyForm.name ?? '',
-      tax_id: companyForm.tax_id,
+      ...(canEditTaxId.value ? { tax_id: companyForm.tax_id } : {}),
       vat_id: companyForm.vat_id,
       address: companyForm.address,
       customFields: customFieldHolder.company.customFields,
@@ -348,8 +357,8 @@ async function updateCompanyData(): Promise<void> {
           />
         </div>
 
-        <BaseInputGroup :label="$t('settings.company_info.tax_id')">
-          <BaseInput v-model="companyForm.tax_id" type="text" />
+        <BaseInputGroup :label="isPeruvianCompany ? 'RUC' : $t('settings.company_info.tax_id')">
+          <BaseInput v-model="companyForm.tax_id" type="text" :disabled="!canEditTaxId" />
         </BaseInputGroup>
 
         <BaseInputGroup :label="$t('settings.company_info.vat_id')">

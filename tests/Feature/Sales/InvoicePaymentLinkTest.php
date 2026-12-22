@@ -2,6 +2,7 @@
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Contacts\Models\Country;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Sales\Application\InvoicePaymentLinks;
@@ -25,9 +26,8 @@ use function Pest\Laravel\postJson;
 
 /**
  * A payment link is a URL the company already has from its payment provider,
- * printed on the invoice (with a QR code), put in the invoice email and behind
- * the Pay button of the public page and the customer portal. InvoiceShelf only
- * points at it; the payment is still recorded by hand.
+ * available in the invoice email and in the public invoice viewer. The PDF
+ * QR opens the public viewer, which offers the payment action when available.
  */
 beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
@@ -159,19 +159,34 @@ test('an invoice keeps a link of its own and refuses one that is not a web addre
         ->assertJsonValidationErrors('payment_link');
 });
 
-test('the PDF prints the link with a QR code of it', function () {
+test('the PDF prints the public invoice link with a QR code of it', function () {
     setCompanyPaymentLink($this, PAYMENT_TEMPLATE_LINK);
 
     foreach (['invoice1', 'invoice2', 'invoice3'] as $template) {
         $invoice = invoiceWithBalance($this, ['invoice_number' => 'INV 7/2026', 'template_name' => $template]);
         $html = get("/invoices/pdf/{$invoice->unique_hash}?preview")->assertOk()->getContent();
 
-        expect($html)->toContain('Pay Online')
-            ->toContain('href="'.e(PAYMENT_FILLED_LINK).'"')
+        $token = $invoice->fresh()->public_token;
+
+        expect($token)->toMatch('/^s_[a-f0-9]{32}$/')
+            ->and($html)->toContain('/f/'.$token)
+            ->not->toContain(PAYMENT_FILLED_LINK)
             ->toContain('data:image/svg+xml;base64,');
 
         $invoice->forceDelete();
     }
+});
+
+test('Peruvian invoice PDFs show issuer and recipient RUC separately', function () {
+    $invoice = invoiceWithBalance($this);
+    $invoice->company->update(['tax_id' => '20000000001']);
+    $invoice->company->address()->updateOrCreate([], ['country_id' => Country::query()->where('code', 'PE')->value('id')]);
+    $invoice->customer->update(['tax_id' => '10000000002']);
+    expect($invoice->company->fresh()->address?->country?->code)->toBe('PE');
+
+    get("/invoices/pdf/{$invoice->unique_hash}?preview")->assertOk()
+        ->assertSee('RUC 20000000001')
+        ->assertSee('RUC 10000000002');
 });
 
 test('the QR code can be switched off and the link stays', function () {
@@ -250,7 +265,7 @@ test('a copy of an invoice does not keep its link', function () {
 
 test('the gateway CTA opens the emailed invoice and a separate POST starts checkout', function () {
     Mail::fake();
-    $invoice = invoiceWithBalance($this);
+    $invoice = invoiceWithBalance($this, ['status' => Invoice::STATUS_DRAFT]);
     $attempts = 0;
 
     Event::listen('invoiceshelf.invoice.customer-checkout-available', fn (Invoice $document) => $invoice->is($document) ?: null);
@@ -278,7 +293,8 @@ test('the gateway CTA opens the emailed invoice and a separate POST starts check
     $path = parse_url($mail->data['url'], PHP_URL_PATH);
     $token = basename($path);
 
-    get($path)->assertOk();
+    expect($path)->toStartWith('/f/');
+    get($path)->assertRedirect(route('invoice', ['email_log' => $token]));
     getJson("/customer/invoices/{$token}")->assertOk()
         ->assertJsonPath('data.customer_checkout_available', true);
     expect($attempts)->toBe(0);

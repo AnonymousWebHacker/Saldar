@@ -348,6 +348,9 @@
                 </td>
                 <td width="50%" class="text-right company-address-container company-address">
                     {!! $company_address !!}
+                @if (!empty($issuer_ruc))
+                    <div>RUC {{ $issuer_ruc }}</div>
+                @endif
                 </td>
             </tr>
         </table>
@@ -364,6 +367,9 @@
                     @if ($billing_address)
                         <b>@lang('pdf_bill_to')</b> <br>
                         {!! $billing_address !!}
+                    @if (!empty($recipient_ruc))
+                        <div>RUC {{ $recipient_ruc }}</div>
+                    @endif
                     @endif
                 </div>
 

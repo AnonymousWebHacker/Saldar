@@ -44,6 +44,7 @@ class InvoiceService implements InvoicePdfDataProvider
         private readonly InvoiceEmailSender $invoiceEmailSender,
         private readonly InvoicePdfAttachments $pdfAttachments,
         private readonly InvoicePaymentLinks $paymentLinks,
+        private readonly InvoicePublicLinks $publicLinks,
     ) {}
 
     /**
@@ -239,7 +240,7 @@ class InvoiceService implements InvoicePdfDataProvider
             && Event::until('invoiceshelf.invoice.customer-checkout-available', [$invoice, $forEmail]) === true;
     }
 
-    public function sendInvoiceData(Invoice $invoice, array $data, ?string $paymentLabel = null, bool $preview = false): array
+    public function sendInvoiceData(Invoice $invoice, array $data, ?string $paymentLabel = null, bool $preview = false, bool $prepareDraft = false): array
     {
         $data['invoice'] = $invoice->toArray();
         $data['customer'] = $invoice->customer->toArray();
@@ -252,8 +253,9 @@ class InvoiceService implements InvoicePdfDataProvider
             && $data['payment_link'] === null
             && $this->customerCheckoutAvailable($invoice, forEmail: true);
         $data['has_attachment'] = $paymentLabel !== null || $data['public_checkout'] || $invoice->getEmailAttachmentSetting();
+        $data['public_invoice_url'] = $prepareDraft ? $this->publicLinks->forInvoice($invoice, prepareDraft: true) : null;
         $data['attach']['data'] = ! $preview && $data['has_attachment']
-            ? $this->getPdfData($invoice)
+            ? $this->getPdfData($invoice, $prepareDraft)
             : null;
 
         return $data;
@@ -261,7 +263,7 @@ class InvoiceService implements InvoicePdfDataProvider
 
     public function preview(Invoice $invoice, array $data): array
     {
-        $data = $this->sendInvoiceData($invoice, $data);
+        $data = $this->sendInvoiceData($invoice, $data, preview: true);
 
         return ['type' => 'preview', 'view' => new SendInvoiceMail($data)];
     }
@@ -273,7 +275,7 @@ class InvoiceService implements InvoicePdfDataProvider
         $paymentLabel = $invoice->isCreditNote()
             ? null
             : Event::until('invoiceshelf.invoice.preparing-payment-email', [$invoice, $data]);
-        $data = $this->sendInvoiceData($invoice, $data, is_string($paymentLabel) ? $paymentLabel : null);
+        $data = $this->sendInvoiceData($invoice, $data, is_string($paymentLabel) ? $paymentLabel : null, prepareDraft: true);
 
         $this->mailConfigurator->applyCompanyConfig($invoice->company_id);
 
@@ -291,7 +293,7 @@ class InvoiceService implements InvoicePdfDataProvider
         ];
     }
 
-    public function getPdfData(Invoice $invoice): mixed
+    public function getPdfData(Invoice $invoice, bool $prepareDraft = false): mixed
     {
         $taxes = collect();
 
@@ -352,6 +354,11 @@ class InvoiceService implements InvoicePdfDataProvider
         $logo = $company->logo_path;
 
         $paymentLink = $this->paymentLinks->forInvoice($invoice);
+        $printsQrCode = $this->paymentLinks->printsQrCode($invoice->company_id);
+        $publicLink = $printsQrCode
+            ? $this->publicLinks->forInvoice($invoice, $prepareDraft)
+            : null;
+        $isPeruvian = $company->address?->country?->code === 'PE';
 
         View::share([
             'invoice' => $invoice,
@@ -363,9 +370,16 @@ class InvoiceService implements InvoicePdfDataProvider
             'notes' => $invoice->getNotes(),
             'logo' => $logo ?? null,
             'taxes' => $taxes,
+            'issuer_ruc' => $isPeruvian ? $company->tax_id : null,
+            'recipient_ruc' => $isPeruvian ? $invoice->customer?->tax_id : null,
+            'invoice_share_link' => $publicLink === null ? null : [
+                'url' => $publicLink,
+                'can_pay' => $paymentLink !== null || $this->customerCheckoutAvailable($invoice, forEmail: $prepareDraft),
+                'qr' => QrCode::svgDataUri($publicLink),
+            ],
             'payment_link' => $paymentLink === null ? null : [
                 'url' => $paymentLink,
-                'qr' => $this->paymentLinks->printsQrCode($invoice->company_id) ? QrCode::svgDataUri($paymentLink) : null,
+                'qr' => $publicLink === null && $printsQrCode ? QrCode::svgDataUri($paymentLink) : null,
             ],
         ]);
 

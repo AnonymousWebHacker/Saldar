@@ -38,10 +38,22 @@ The short `/f/{token}` link redirects to the existing public invoice viewer on
 the configured customer host. Its random token continues to work after payment
 until the company’s public-link expiry policy applies. A new share can replace
 an expired token. Changes of recipient or company revoke the previous token.
-Existing email links retain their existing behavior. Loading the link
+New invoice emails use this same token for the invoice viewer, and the stock
+invoice PDFs point their QR to it when invoice QR printing is enabled.
+Previously sent email links retain their existing behavior. Loading the link
 cannot start a payment. Starting checkout continues to use the existing
 explicit action and invoice/gateway validation.
 
 Register the module command with Laravel's scheduler. The pilot transport is
 SMS Gateway for Android. Use fixtures, fake delivery and synthetic phone
 numbers when testing.
+
+## Connecting the SMS Manager adapter
+
+Replace the module's `Modules\SmsManager\UnavailableHost` binding with an
+adapter in SMS Manager. Map `Host::due` to `scan` with equal date bounds
+and advance by the last invoice ID. In `Host::pending`, call `read`,
+look up the module's active consent for that company and customer, then
+call `recipient` with the consented phone. Return no DTO if any step
+fails. Both the saved number and consent must resolve to the same E.164
+number. A number recorded without a country prefix is not inferred.

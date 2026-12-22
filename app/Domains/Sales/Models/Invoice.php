@@ -689,7 +689,16 @@ class Invoice extends Model implements HasMedia
             'language', 'carbon_date_format', 'carbon_time_format', 'invoice_use_time',
             'invoice_company_address_format', 'invoice_billing_address_format', 'invoice_shipping_address_format',
             InvoicePaymentLinks::SETTING, InvoicePaymentLinks::QR_SETTING,
+            'automatically_expire_public_links', 'link_expiry_days',
         ], $this->company_id)->sortKeys()->all();
+        $shareLinkDay = null;
+        if (($settings[InvoicePaymentLinks::QR_SETTING] ?? 'YES') !== 'NO'
+            && ($settings['automatically_expire_public_links'] ?? null) === 'YES') {
+            $cutoff = today()->subDays(max(0, (int) ($settings['link_expiry_days'] ?? 0)))->toDateString();
+            $shareLinkDay = $this->public_token_issued_on >= $cutoff
+                ? $this->public_token_issued_on
+                : today()->toDateString();
+        }
         $attributes = $this->getRawOriginal();
         unset($attributes['updated_at'], $attributes['public_token'], $attributes['public_token_issued_on']);
         ksort($attributes);
@@ -705,11 +714,14 @@ class Invoice extends Model implements HasMedia
             $rows($this->creditNotes),
             $rows($this->tableSettings),
             $this->company?->name,
+            $this->company?->tax_id,
+            $this->customer?->tax_id,
             $this->company?->getMedia('logo')->first()?->getKey(),
             $this->company?->address?->getRawOriginal(),
             $this->customer?->billingAddress?->getRawOriginal(),
             $this->customer?->shippingAddress?->getRawOriginal(),
             $settings,
+            $shareLinkDay,
         ]));
     }
 

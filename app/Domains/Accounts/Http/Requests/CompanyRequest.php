@@ -2,6 +2,7 @@
 
 namespace App\Domains\Accounts\Http\Requests;
 
+use App\Domains\Contacts\Models\Country;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -38,8 +39,7 @@ class CompanyRequest extends FormRequest
     }
 
     /**
-     * The two tax identifiers are declared but unchecked; the country of the
-     * address block is required whether or not an address was submitted.
+     * The address country is required and determines the local tax ID format.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -68,9 +68,13 @@ class CompanyRequest extends FormRequest
             'vat_id' => [
                 'nullable',
             ],
-            'tax_id' => [
-                'nullable',
-            ],
+            'tax_id' => ['bail', 'nullable', 'string', function ($attribute, $value, $fail): void {
+                $countryId = filter_var($this->input('address.country_id'), FILTER_VALIDATE_INT);
+                if ($countryId && ! preg_match('/\A[0-9]{11}\z/', $value)
+                    && Country::query()->whereKey($countryId)->where('code', 'PE')->exists()) {
+                    $fail(__('validation.digits', ['attribute' => 'RUC', 'digits' => 11]));
+                }
+            }],
             'address.country_id' => [
                 'required',
             ],
