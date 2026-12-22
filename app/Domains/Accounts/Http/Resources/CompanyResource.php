@@ -6,10 +6,12 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Http\Resources\AddressResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -32,12 +34,13 @@ class CompanyResource extends JsonResource
     private const WORKSPACE_ROLES = 'accounts.company-resource.workspace-roles';
 
     /**
-     * Prime data only for the caller's already authorized memberships.
+     * Prime profiles for authorized memberships, returning the active company's
+     * settings for the caller to filter before including them in the response.
      */
-    public static function preloadWorkspaceList(Request $request, Collection $memberships): void
+    public static function preloadWorkspaceList(Request $request, EloquentCollection $memberships, ?int $activeId = null): Collection
     {
         if ($memberships->isEmpty()) {
-            return;
+            return collect();
         }
 
         $memberships->loadMissing($request->attributes->get(self::NAVIGATION_ONLY)
@@ -46,7 +49,12 @@ class CompanyResource extends JsonResource
 
         $profiles = CompanySetting::query()
             ->whereIn('company_id', $memberships->modelKeys())
-            ->whereIn('option', self::PROFILE_KEYS)
+            ->where(function (EloquentBuilder $query) use ($activeId): void {
+                $query->whereIn('option', self::PROFILE_KEYS);
+                if ($activeId !== null) {
+                    $query->orWhere('company_id', $activeId);
+                }
+            })
             ->get(['company_id', 'option', 'value'])
             ->groupBy('company_id')
             ->map(fn ($settings) => $settings->pluck('value', 'option'));
@@ -61,8 +69,10 @@ class CompanyResource extends JsonResource
         $request->attributes->set(self::WORKSPACE_ROLES, $roles);
 
         $request->attributes->set(self::WORKSPACE_PROFILES, $memberships->mapWithKeys(
-            fn ($company) => [$company->id => $profiles->get($company->id, collect())],
+            fn ($company) => [$company->id => $profiles->get($company->id, collect())->only(self::PROFILE_KEYS)],
         ));
+
+        return $activeId === null ? collect() : $profiles->get($activeId, collect());
     }
 
     /**

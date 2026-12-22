@@ -162,7 +162,14 @@ test('shell batches company profiles without exposing another company QR', funct
                 fn (array $query): bool => str_starts_with($query['query'], 'select * from "companies" where "companies"."id" =')
             )->count();
 
-            return [$companies, $profiles, $roleTitles, $companyLookups];
+            $settingsQueries = collect($db->getQueryLog())
+                ->filter(fn (array $query): bool => str_contains($query['query'], 'from "company_settings"')
+                    && ! str_contains($query['query'], 'exists')
+                    && (in_array('catalog_type', $query['bindings'], true)
+                        || str_starts_with($query['query'], 'select * from "company_settings" where "company_id" =')))
+                ->count();
+
+            return [$companies, $profiles, $roleTitles, $companyLookups, $settingsQueries];
         } finally {
             $db->disableQueryLog();
             $db->flushQueryLog();
@@ -171,6 +178,8 @@ test('shell batches company profiles without exposing another company QR', funct
 
     [$legacy, $legacyProfiles, $legacyRoleTitles] = $measure('');
     [$shell, $shellProfiles, $shellRoleTitles, $shellCompanyLookups] = $measure('?view=shell');
+    [, , , , $navigationSettingsQueries] = $measure('?view=navigation');
+    expect($navigationSettingsQueries)->toBe(1);
     foreach ($legacy as &$entry) {
         unset($entry['logo_path']);
     }

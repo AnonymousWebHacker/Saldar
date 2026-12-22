@@ -56,11 +56,11 @@ class BootstrapController extends Controller
 
         $user = $request->user();
         $memberships = $user->companies;
-        if ($shell) {
-            CompanyResource::preloadWorkspaceList($request, $memberships);
-        }
-
         if ($user->isSuperAdmin() && $request->has('admin_mode')) {
+            if ($shell) {
+                CompanyResource::preloadWorkspaceList($request, $memberships);
+            }
+
             return response()->json($this->administrationView($user, $memberships, $shell));
         }
 
@@ -159,7 +159,9 @@ class BootstrapController extends Controller
 
         // Every member gets this payload, so it carries no credentials: the
         // mail transport and module settings stay behind their own endpoints.
-        $companySettings = $this->memberVisibleSettings->all($company->id);
+        $companySettings = $shell
+            ? $this->memberVisibleSettings->readable(CompanyResource::preloadWorkspaceList($request, $memberships, $company->id))
+            : $this->memberVisibleSettings->all($company->id);
 
         $currency = $companySettings->has('currency')
             ? Currency::find($companySettings->get('currency'))
@@ -184,7 +186,9 @@ class BootstrapController extends Controller
             'current_company_settings' => $companySettings,
             'main_menu' => $mainMenu,
             'setting_menu' => $settingMenu,
-            'modules' => Module::where('enabled', true)->pluck('name'),
+            'modules' => $request->attributes->get(CompanyResource::NAVIGATION_ONLY)
+                ? []
+                : Module::where('enabled', true)->pluck('name'),
             'user_menu' => $this->moduleUserMenu(),
         ]);
     }

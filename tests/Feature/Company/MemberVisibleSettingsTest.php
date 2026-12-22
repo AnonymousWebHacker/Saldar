@@ -30,8 +30,8 @@ beforeEach(function (): void {
     Sanctum::actingAs($member, ['*']);
 });
 
-test('the bootstrap leaves the mail transport and module settings out', function () {
-    $settings = getJson('/api/v1/bootstrap')
+test('the bootstrap leaves the mail transport and module settings out', function (string $query) {
+    $settings = getJson('/api/v1/bootstrap'.$query)
         ->assertOk()
         ->assertDontSee('stored-smtp-password')
         ->assertDontSee('stored-postmark-token')
@@ -43,7 +43,7 @@ test('the bootstrap leaves the mail transport and module settings out', function
         ->not->toHaveKey('company_mail_host')
         ->not->toHaveKey('use_custom_mail_config')
         ->not->toHaveKey('module.ai-assistant.api_key');
-});
+})->with(['', '?view=shell', '?view=navigation']);
 
 test('a member cannot read the mail transport or module settings by name', function () {
     $settings = getJson('/api/v1/company/settings?'.http_build_query(['settings' => [

@@ -35,8 +35,12 @@ class MemberVisibleSettings
      */
     public function all(int|string $companyId): Collection
     {
-        return CompanySetting::getAllSettings($companyId)
-            ->reject(fn (mixed $value, string $key): bool => $this->isPrivate($key));
+        return $this->readable(CompanySetting::getAllSettings($companyId));
+    }
+
+    public function readable(Collection $settings): Collection
+    {
+        return $settings->reject(fn (mixed $value, string $key): bool => $this->isPrivate($key));
     }
 
     /**
