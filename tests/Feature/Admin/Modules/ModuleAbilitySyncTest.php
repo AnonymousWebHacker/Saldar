@@ -5,6 +5,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Platform\Modules\Events\ModuleEnabledEvent;
 use App\Platform\Modules\Models\Module;
+use App\Platform\Modules\ModuleServiceProvider;
 use App\Platform\Modules\Runtime\ModuleInstaller;
 use App\Platform\Modules\Runtime\ModuleRuntimeAutoloader;
 use Illuminate\Support\Facades\Artisan;
@@ -123,6 +124,24 @@ it('clears the abilities of a module the command finds uninstalled', function ()
 
     expect(syncAbilityCount())->toBe(0)
         ->and(syncPermissionCount())->toBe(0);
+});
+
+it('recovers an enabled provider missing from the early module manifest without loading disabled modules twice', function () {
+    $module = abilitySyncModule();
+    $provider = 'Modules\\AbilitySync\\Providers\\AbilitySyncServiceProvider';
+    $service = app()->getProvider(ModuleServiceProvider::class);
+
+    $service->registerMissingEnabledProviders();
+    expect(app()->providerIsLoaded($provider))->toBeFalse()
+        ->and(Registry::abilitiesFor('sync-probe'))->toBe([]);
+
+    $module->update(['enabled' => true]);
+    $service->registerMissingEnabledProviders();
+    expect(app()->providerIsLoaded($provider))->toBeTrue()
+        ->and(Registry::abilitiesFor('sync-probe'))->toHaveCount(1);
+
+    $service->registerMissingEnabledProviders();
+    expect(Registry::abilitiesFor('sync-probe'))->toHaveCount(1);
 });
 
 it('enables and boots a module before the installer announces it', function () {

@@ -31,6 +31,7 @@ use InvoiceShelf\Modules\Contracts\Host\ModuleAuthorization;
 use InvoiceShelf\Modules\Contracts\Host\PdfCapabilities;
 use InvoiceShelf\Modules\Contracts\Host\QrCodeGenerator;
 use InvoiceShelf\Modules\Contracts\Host\SettingsStore;
+use Nwidart\Modules\Facades\Module as RuntimeModule;
 
 class ModuleServiceProvider extends ServiceProvider
 {
@@ -80,7 +81,32 @@ class ModuleServiceProvider extends ServiceProvider
         Gate::define('manage modules', [ModulePolicy::class, 'manageModules']);
         Gate::define('manage module settings', [ModulePolicy::class, 'manageSettings']);
 
-        $this->app->booted(fn () => $this->dropMissingModuleViewPaths());
+        $this->app->booted(function (): void {
+            $this->registerMissingEnabledProviders();
+            $this->dropMissingModuleViewPaths();
+        });
+    }
+
+    /**
+     * Some hosts resolve the module manifest before database activation state
+     * is fully available. Recover enabled providers missing from that early
+     * manifest once Laravel has booted, without registering loaded providers
+     * twice or forcing deferred providers to load.
+     */
+    public function registerMissingEnabledProviders(): void
+    {
+        $deferred = array_values($this->app->getDeferredServices());
+
+        foreach (RuntimeModule::all() as $module) {
+            $providers = $module->get('providers', []);
+            $missing = collect($providers)->contains(
+                fn (string $provider): bool => ! $this->app->providerIsLoaded($provider) && ! in_array($provider, $deferred, true)
+            );
+
+            if ($missing && $module->isEnabled()) {
+                $module->register();
+            }
+        }
     }
 
     /**
