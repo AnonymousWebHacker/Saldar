@@ -32,6 +32,12 @@ class DompdfDriver implements PdfDriver
         $html = $this->withDocumentTitle($html, $metadata['Title'] ?? null);
 
         $pdf = $this->wrapper();
+        if ($template === 'app.pdf.payment.payment' && config('pdf.payment_receipt_font_subsetting', false)) {
+            // The built-in receipt uses bundled TrueType fonts. Embed only
+            // the glyphs it uses instead of several full copies of the fonts.
+            // Custom views and other document types retain their own defaults.
+            $pdf->setOption('isFontSubsettingEnabled', true);
+        }
         $pdf->setPaper($page->dompdfPaper(), $page->orientation);
         $pdf->loadHTML($html);
 

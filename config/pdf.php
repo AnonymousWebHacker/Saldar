@@ -13,6 +13,9 @@ return [
 
     'driver' => env('PDF_DRIVER', 'dompdf'),
 
+    // Only the built-in receipt in Dompdf; custom views retain their defaults.
+    'payment_receipt_font_subsetting' => env('PDF_PAYMENT_RECEIPT_FONT_SUBSETTING', true),
+
     /*
     |--------------------------------------------------------------------------
     | Fonts
