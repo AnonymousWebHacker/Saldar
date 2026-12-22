@@ -25,7 +25,7 @@ const notificationStore = useNotificationStore()
 const title = ref<string>('')
 const abilities = ref<string[]>([])
 const settingsMenu = ref<RoleSettingsMenu | null>(null)
-const settingsMenuKeys = ['company_info', 'preferences', 'exchange_rate', 'tax_types'] as const
+const settingsMenuKeys = ['company_info', 'preferences', 'exchange_rate', 'tax_types', 'sms_manager'] as const
 const titleError = ref<string | null>(null)
 const abilitiesError = ref<string | null>(null)
 const isSaving = ref<boolean>(false)
@@ -42,7 +42,7 @@ watch(
     if (!show) return
     title.value = props.preset?.title ?? ''
     abilities.value = [...(props.preset?.abilities ?? [])]
-    settingsMenu.value = props.preset ? { ...props.preset.settings_menu } : null
+    settingsMenu.value = props.preset ? { ...props.preset.settings_menu } : { company_info: false, preferences: false, exchange_rate: true, tax_types: true, sms_manager: false }
     titleError.value = null
     abilitiesError.value = null
   },

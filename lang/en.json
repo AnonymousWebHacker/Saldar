@@ -1904,6 +1904,7 @@
       "menu_preferences": "Preferences",
       "menu_exchange_rate": "Exchange rates",
       "menu_tax_types": "Tax types",
+      "menu_sms_manager": "SMS Manager",
       "applies_everywhere": "Saving changes this role in every company.",
       "created": "Preset created and given to every company",
       "updated": "Preset updated in every company",

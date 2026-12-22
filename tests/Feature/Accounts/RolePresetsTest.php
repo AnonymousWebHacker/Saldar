@@ -73,6 +73,53 @@ function presetMember(Company $company, string $roleName): User
     return $member;
 }
 
+test('SMS settings is a permitted company settings link and never a main menu link', function () {
+    Registry::flush();
+    try {
+        $link = '/admin/settings/sms-manager';
+        $ability = 'sms-manager:manage-settings';
+        Registry::registerAbility('sms-manager', ['ability' => 'manage-settings', 'name' => 'SMS Manager']);
+        Registry::registerMenu('sms-manager', [
+            'title' => 'SMS Manager', 'link' => $link, 'icon' => 'ChatBubbleLeftRightIcon',
+            'group' => 'company-settings', 'ability' => $ability,
+        ]);
+
+        $company = presetCompany();
+        $owner = User::findOrFail($company->owner_id);
+        $owner->companies()->attach($company->id);
+        BouncerFacade::scope()->onceTo($company->id, fn () => $owner->assign('owner'));
+        $member = presetMember($company, 'preset:manager');
+        $manager = RolePreset::query()->where('key', 'manager')->firstOrFail();
+        $ownerPreset = RolePreset::query()->where('key', 'owner')->firstOrFail();
+
+        $load = function (User $user) use ($company, $link): array {
+            Sanctum::actingAs($user, ['*']);
+            $payload = getJson('/api/v1/bootstrap', ['company' => $company->id])->assertOk()->json();
+            expect(array_column($payload['main_menu'], 'link'))->not->toContain($link);
+
+            return array_column($payload['setting_menu'], 'link');
+        };
+
+        expect($ownerPreset->settingsMenu()['sms_manager'])->toBeTrue();
+        expect($manager->settingsMenu()['sms_manager'])->toBeFalse();
+        expect($load($owner))->toContain($link);
+        expect($load($member))->not->toContain($link);
+
+        // The link checkbox is visibility only, not an authorization grant.
+        $manager->setSettingsMenu(['sms_manager' => true]);
+        expect($load($member))->not->toContain($link);
+        app(RolePresetService::class)->update($manager, $manager->title, [...$manager->abilities, $ability]);
+        expect($load($member->fresh()))->toContain($link);
+
+        $manager->setSettingsMenu(['sms_manager' => false]);
+        expect($load($member->fresh()))->not->toContain($link);
+        $ownerPreset->setSettingsMenu(['sms_manager' => false]);
+        expect($load($owner->fresh()))->not->toContain($link);
+    } finally {
+        Registry::flush();
+    }
+});
+
 test('a new company gets Propietario, Gerente, Trabajador and Solo lectura with their exact abilities', function () {
     $company = presetCompany();
     $catalogue = collect(app(AbilityCatalog::class)->all())->pluck('ability')->sort()->values()->all();
@@ -201,6 +248,20 @@ describe('the super administrator', function () {
             ->assertUnprocessable()->assertJsonPath('error', 'role_preset_locked');
         deleteJson("api/v1/super-admin/role-presets/{$owner->id}")
             ->assertUnprocessable()->assertJsonPath('error', 'role_preset_locked');
+    });
+
+    test('creates an SMS menu preference and keeps it when an older client omits the key', function () {
+        $visibility = RolePreset::settingsMenuDefaults(false);
+        $visibility['sms_manager'] = true;
+
+        $id = postJson('api/v1/super-admin/role-presets', [
+            'title' => 'SMS operator', 'abilities' => ['view-invoice'], 'settings_menu' => $visibility,
+        ])->assertCreated()->assertJsonPath('data.settings_menu.sms_manager', true)->json('data.id');
+
+        unset($visibility['sms_manager']);
+        putJson("api/v1/super-admin/role-presets/{$id}", [
+            'title' => 'SMS operator', 'abilities' => ['view-invoice'], 'settings_menu' => $visibility,
+        ])->assertOk()->assertJsonPath('data.settings_menu.sms_manager', true);
     });
 
     test('edits Owner permissions and menu visibility', function () {

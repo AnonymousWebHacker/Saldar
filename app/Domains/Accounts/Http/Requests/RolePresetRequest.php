@@ -32,7 +32,7 @@ class RolePresetRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:100', Rule::unique('role_presets', 'title')->ignore($preset?->id)],
             'abilities' => ['required', 'array', 'min:1'],
-            'settings_menu' => ['sometimes', 'required', 'array:'.implode(',', array_keys(RolePreset::SETTINGS_MENU)), 'required_array_keys:'.implode(',', array_keys(RolePreset::SETTINGS_MENU))],
+            'settings_menu' => ['sometimes', 'required', 'array:'.implode(',', array_keys(RolePreset::SETTINGS_MENU)), 'required_array_keys:company_info,preferences,exchange_rate,tax_types'],
             'settings_menu.*' => ['required', 'boolean:strict'],
             'abilities.*' => ['required', 'string', 'distinct', Rule::in($known)],
         ];

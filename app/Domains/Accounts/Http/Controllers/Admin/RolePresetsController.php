@@ -26,7 +26,14 @@ class RolePresetsController extends Controller
 
     public function store(RolePresetRequest $request)
     {
-        $preset = $this->presets->create($request->validated('title'), $request->validated('abilities'));
+        $preset = DB::transaction(function () use ($request): RolePreset {
+            $preset = $this->presets->create($request->validated('title'), $request->validated('abilities'));
+            if (($visibility = $request->validated('settings_menu')) !== null) {
+                $preset->setSettingsMenu($visibility);
+            }
+
+            return $preset;
+        });
 
         return (new RolePresetResource($preset))->response()->setStatusCode(201);
     }

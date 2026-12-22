@@ -33,6 +33,7 @@ class RolePreset extends Model
         'preferences' => '/admin/settings/preferences',
         'exchange_rate' => '/admin/settings/exchange-rate',
         'tax_types' => '/admin/settings/tax-types',
+        'sms_manager' => '/admin/settings/sms-manager',
     ];
 
     public static function settingsMenuDefaults(bool $owner): array
@@ -42,6 +43,7 @@ class RolePreset extends Model
             'preferences' => $owner,
             'exchange_rate' => ! $owner,
             'tax_types' => ! $owner,
+            'sms_manager' => $owner,
         ];
     }
 
@@ -54,7 +56,7 @@ class RolePreset extends Model
 
     public function setSettingsMenu(array $visibility): void
     {
-        Setting::setSetting($this->settingsMenuOption(), json_encode($visibility, JSON_THROW_ON_ERROR));
+        Setting::setSetting($this->settingsMenuOption(), json_encode(array_replace($this->settingsMenu(), $visibility), JSON_THROW_ON_ERROR));
     }
 
     public function settingsMenuOption(): string

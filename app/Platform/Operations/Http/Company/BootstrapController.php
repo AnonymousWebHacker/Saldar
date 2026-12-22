@@ -155,7 +155,7 @@ class BootstrapController extends Controller
         // Both menus are resolved against the abilities Bouncer has cached so
         // far, i.e. before the refresh further down. Keep that order.
         $mainMenu = $this->mainMenuWithModules($user);
-        $settingMenu = $this->rolePresets->visibleSettingsMenu($this->generateMenu('setting_menu', $user), $user);
+        $settingMenu = $this->rolePresets->visibleSettingsMenu($this->settingsMenuWithModules($user), $user);
 
         // Every member gets this payload, so it carries no credentials: the
         // mail transport and module settings stay behind their own endpoints.
@@ -211,6 +211,10 @@ class BootstrapController extends Controller
         $menu = $this->generateMenu('main_menu', $user);
 
         foreach (ModuleRegistry::allMenu() as $slug => $entry) {
+            if (($entry['group'] ?? null) === 'company-settings') {
+                continue;
+            }
+
             $menu[] = [
                 'title' => __($entry['title']),
                 'link' => $entry['link'],
@@ -218,6 +222,38 @@ class BootstrapController extends Controller
                 'name' => 'module-'.$slug,
                 'group' => $entry['group'] ?? 'modules',
                 'group_label' => $entry['group_label'] ?? 'navigation.modules',
+                'priority' => $entry['priority'] ?? 100,
+            ];
+        }
+
+        return $menu;
+    }
+
+    /**
+     * Company settings module entries use the same server-side permissions
+     * and role-preset visibility as the built-in settings links.
+     */
+    private function settingsMenuWithModules($user): array
+    {
+        $menu = $this->generateMenu('setting_menu', $user);
+
+        foreach (ModuleRegistry::allMenu() as $slug => $entry) {
+            if (($entry['group'] ?? null) !== 'company-settings') {
+                continue;
+            }
+
+            $ability = $entry['ability'] ?? null;
+            if (! $user->isOwner() && (! $ability || ! $user->can($ability))) {
+                continue;
+            }
+
+            $menu[] = [
+                'title' => __($entry['title']),
+                'link' => $entry['link'],
+                'icon' => $entry['icon'],
+                'name' => 'module-'.$slug,
+                'group' => '',
+                'group_label' => '',
                 'priority' => $entry['priority'] ?? 100,
             ];
         }

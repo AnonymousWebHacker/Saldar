@@ -15,6 +15,7 @@ export interface RoleSettingsMenu {
   preferences: boolean
   exchange_rate: boolean
   tax_types: boolean
+  sms_manager: boolean
 }
 
 /** A role the super administrator defines for every company. */

@@ -155,7 +155,8 @@
       "menu_company_info": "Información de la empresa",
       "menu_preferences": "Preferencias",
       "menu_exchange_rate": "Tasa de cambio",
-      "menu_tax_types": "Tipos de impuestos"
+      "menu_tax_types": "Tipos de impuestos",
+      "menu_sms_manager": "SMS Manager"
     },
     "company_info": {
       "appearance": "Apariencia",
