@@ -45,6 +45,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(InvoiceReminderReader::class, EloquentInvoiceReminderReader::class);
         $this->app->bind(PdfCapabilities::class, GotenbergPdfCapabilities::class);
         $this->app->bind(QrCodeGenerator::class, HostQrCodeGenerator::class);
+        $this->app->booting(fn () => $this->registerMissingEnabledProviders());
 
         // nwidart fires modules.{name}.register only for enabled modules, after
         // their providers are registered and before they boot: the point where
@@ -81,16 +82,13 @@ class ModuleServiceProvider extends ServiceProvider
         Gate::define('manage modules', [ModulePolicy::class, 'manageModules']);
         Gate::define('manage module settings', [ModulePolicy::class, 'manageSettings']);
 
-        $this->app->booted(function (): void {
-            $this->registerMissingEnabledProviders();
-            $this->dropMissingModuleViewPaths();
-        });
+        $this->app->booted(fn () => $this->dropMissingModuleViewPaths());
     }
 
     /**
      * Some hosts resolve the module manifest before database activation state
      * is fully available. Recover enabled providers missing from that early
-     * manifest once Laravel has booted, without registering loaded providers
+     * manifest after the registration phase but before providers boot, without registering loaded providers
      * twice or forcing deferred providers to load.
      */
     public function registerMissingEnabledProviders(): void
