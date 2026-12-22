@@ -3,12 +3,14 @@
 namespace App\Domains\Sales\Http\Controllers\CustomerPortal;
 
 use App\Domains\Sales\Application\InvoicePaymentLinks;
+use App\Domains\Sales\Application\InvoicePublicLinks;
 use App\Domains\Sales\Application\InvoiceService;
 use App\Domains\Sales\Events\InvoiceViewed;
 use App\Domains\Sales\Http\Resources\CustomerPortal\InvoiceResource;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
 use App\Platform\Mail\Models\EmailLog;
+use App\Support\Urls\CustomerUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 
@@ -19,7 +21,7 @@ class InvoicePdfController extends Controller
      * the file, otherwise the portal shell that frames it. Either way the
      * visit counts as the customer having read the bill.
      */
-    public function getPdf(EmailLog $emailLog, Request $request)
+    public function getPdf(string $emailLog, Request $request)
     {
         $invoice = $this->documentBehind($emailLog);
 
@@ -31,17 +33,17 @@ class InvoicePdfController extends Controller
 
         $issuer = $invoice->company_id;
 
-        return view('app')->with([
+        return response()->view('app', [
             'customer_logo' => get_company_setting('customer_portal_logo', $issuer),
             'current_theme' => get_company_setting('customer_portal_theme', $issuer),
-        ]);
+        ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
     /**
      * Serve the same document as JSON for the viewer shell, in the trimmed
      * portal shape.
      */
-    public function getInvoice(EmailLog $emailLog, InvoiceService $invoices)
+    public function getInvoice(string $emailLog, InvoiceService $invoices)
     {
         $invoice = $this->documentBehind($emailLog);
         $data = InvoiceResource::make($invoice)->resolve();
@@ -51,7 +53,7 @@ class InvoicePdfController extends Controller
         return response()->json(['data' => $data])->header('Cache-Control', 'private, no-store');
     }
 
-    public function checkout(EmailLog $emailLog, InvoiceService $invoices)
+    public function checkout(string $emailLog, InvoiceService $invoices)
     {
         $invoice = $this->documentBehind($emailLog);
         abort_unless($invoices->customerCheckoutAvailable($invoice)
@@ -72,8 +74,22 @@ class InvoicePdfController extends Controller
      * kind of mail must not disclose one, however the ids line up), and the
      * link must still be inside the company's expiry window.
      */
-    private function documentBehind(EmailLog $emailLog): Invoice
+    public function shortLink(string $token)
     {
+        app(InvoicePublicLinks::class)->resolve($token);
+
+        return redirect()->away(CustomerUrl::route('invoice', ['email_log' => $token]))
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
+    private function documentBehind(string $emailLog): Invoice
+    {
+        if (str_starts_with($emailLog, 's_')) {
+            return app(InvoicePublicLinks::class)->resolve($emailLog);
+        }
+
+        $emailLog = EmailLog::query()->where('token', $emailLog)->firstOrFail();
         $document = $emailLog->mailable;
 
         if (! $document instanceof Invoice) {

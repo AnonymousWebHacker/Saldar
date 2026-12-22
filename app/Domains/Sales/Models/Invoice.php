@@ -112,7 +112,11 @@ class Invoice extends Model implements HasMedia
      */
     protected $guarded = [
         'id',
+        'public_token',
+        'public_token_issued_on',
     ];
+
+    protected $hidden = ['public_token', 'public_token_issued_on'];
 
     /**
      * Columns the pre-cast date handling used to hydrate as instances.
@@ -687,7 +691,7 @@ class Invoice extends Model implements HasMedia
             InvoicePaymentLinks::SETTING, InvoicePaymentLinks::QR_SETTING,
         ], $this->company_id)->sortKeys()->all();
         $attributes = $this->getRawOriginal();
-        unset($attributes['updated_at']);
+        unset($attributes['updated_at'], $attributes['public_token'], $attributes['public_token_issued_on']);
         ksort($attributes);
         $rows = fn ($models) => $models->sortBy('id')->map(fn ($model) => $model->getRawOriginal())->values()->all();
 

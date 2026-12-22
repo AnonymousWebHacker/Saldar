@@ -13,21 +13,35 @@ unique record keyed by company, invoice, channel and notification kind or
 schedule occurrence. The scheduled scan must use the same key as the event
 when both can discover the same notification.
 
-## Interfaces still pending
+## Host reminder reader
 
-The reminder reader will require an explicit company on every lookup and a
-bounded cursor for scans. The module must re-read the invoice immediately
-before delivery. Drafts, credit notes, deleted or canceled documents, settled
-balances and paused reminders are ineligible. A phone stored on the customer
-record is contact data. The module must separately check SMS opt-in for the
-company, customer and number. Never log the recipient or the public token.
+Resolve `App\Platform\Modules\Contracts\InvoiceReminderReader` from the
+container. This is a Saldar host contract, outside the upstream SDK.
 
-The public link will resolve exactly one invoice on the configured customer
-host. It must work after payment and keep checkout creation behind a separate
-action that rechecks the current balance. The existing email-log token and SDK
-document reader do not provide this stable per-invoice link.
+- `scan(int $companyId, string $dueFrom, string $dueThrough, int $afterId = 0, int $limit = 50): array`
+  scans the inclusive local due-date window (ISO calendar dates), ordered by
+  invoice ID. Resume with the last returned ID. The host caps a page at 100 rows.
+- `read(int $companyId, int $invoiceId): ?array` returns the current state,
+  including for paid invoices. The interface documents the shared result shape.
+- `recipient(int $companyId, int $invoiceId, int $customerId, string $consentedPhone): ?array`
+  rechecks eligibility and compares the current contact number to the exact
+  authorized E.164 number. Returns `name`, `phone` and `url` only on a match.
+  Read the active consent record from module storage each time. The host does
+  not treat a phone stored on a customer as consent.
 
-Register the module's own scheduled command through Laravel and apply
-company-scoped owner authorization on its settings and preview endpoints.
-The transport for the pilot is SMS Gateway for Android. Tests must fake
-transport delivery and use synthetic numbers.
+For a job or scheduler use the company recorded on the job or approved config.
+For an HTTP endpoint use the authenticated active company with owner
+authorization (or platform super admin when explicitly administering it).
+These contracts are internal and do not authorize HTTP requests.
+
+The short `/f/{token}` link redirects to the existing public invoice viewer on
+the configured customer host. Its random token continues to work after payment
+until the company’s public-link expiry policy applies. A new share can replace
+an expired token. Changes of recipient or company revoke the previous token.
+Existing email links retain their existing behavior. Loading the link
+cannot start a payment. Starting checkout continues to use the existing
+explicit action and invoice/gateway validation.
+
+Register the module command with Laravel's scheduler. The pilot transport is
+SMS Gateway for Android. Use fixtures, fake delivery and synthetic phone
+numbers when testing.

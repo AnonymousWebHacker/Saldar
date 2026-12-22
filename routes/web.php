@@ -1,6 +1,8 @@
 <?php
 
 use App\Domains\Accounts\Models\Company;
+use App\Domains\Sales\Application\InvoicePublicLinks;
+use App\Domains\Sales\Http\Controllers\CustomerPortal\InvoicePdfController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -26,6 +28,10 @@ Route::middleware('pdf-auth')->group(function () {
 
 // customer pdf endpoints for invoice, estimate and Payment
 // -------------------------------------------------
+
+Route::get('/f/{token}', [InvoicePdfController::class, 'shortLink'])
+    ->where('token', InvoicePublicLinks::TOKEN_PATTERN)
+    ->name('invoice.short-link');
 
 Route::prefix('/customer')->group(function () {
     require app_path('Domains/Sales/routes/public.php');

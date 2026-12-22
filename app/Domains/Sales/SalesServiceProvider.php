@@ -63,6 +63,13 @@ class SalesServiceProvider extends ServiceProvider
             SendInvoiceReminders::class,
         ]);
 
+        Invoice::updating(function (Invoice $invoice): void {
+            if ($invoice->isDirty(['company_id', 'customer_id'])) {
+                $invoice->public_token = null;
+                $invoice->public_token_issued_on = null;
+            }
+        });
+
         Invoice::saved(function (Invoice $invoice): void {
             if ($invoice->status === Invoice::STATUS_SENT
                 && ! $invoice->isCreditNote()

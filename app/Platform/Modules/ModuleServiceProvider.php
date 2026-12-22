@@ -6,6 +6,7 @@ use App\Platform\Modules\Console\InstallModuleCommand;
 use App\Platform\Modules\Console\ReconcileModulesCommand;
 use App\Platform\Modules\Console\SyncModuleAbilitiesCommand;
 use App\Platform\Modules\Console\UninstallModuleCommand;
+use App\Platform\Modules\Contracts\InvoiceReminderReader;
 use App\Platform\Modules\Contracts\ModuleSettingsStore;
 use App\Platform\Modules\Events\ModuleEnabledEvent;
 use App\Platform\Modules\Events\ModuleUninstalledEvent;
@@ -13,6 +14,7 @@ use App\Platform\Modules\Infrastructure\BouncerModuleAuthorization;
 use App\Platform\Modules\Infrastructure\EloquentCompanyDataReader;
 use App\Platform\Modules\Infrastructure\EloquentHostSettingsStore;
 use App\Platform\Modules\Infrastructure\EloquentInvoiceDocumentReader;
+use App\Platform\Modules\Infrastructure\EloquentInvoiceReminderReader;
 use App\Platform\Modules\Infrastructure\EloquentModuleSettingsStore;
 use App\Platform\Modules\Infrastructure\GotenbergPdfCapabilities;
 use App\Platform\Modules\Infrastructure\HostQrCodeGenerator;
@@ -39,6 +41,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(ModuleAuthorization::class, BouncerModuleAuthorization::class);
         $this->app->bind(CompanyDataReader::class, EloquentCompanyDataReader::class);
         $this->app->bind(InvoiceDocumentReader::class, EloquentInvoiceDocumentReader::class);
+        $this->app->bind(InvoiceReminderReader::class, EloquentInvoiceReminderReader::class);
         $this->app->bind(PdfCapabilities::class, GotenbergPdfCapabilities::class);
         $this->app->bind(QrCodeGenerator::class, HostQrCodeGenerator::class);
 
