@@ -69,8 +69,15 @@ const chartData = ref<Partial<CustomerStatsChartData>>({})
 const isChartLoaded = ref(false)
 const chartError = ref(false)
 let activeLoad: AbortController | undefined
+let pendingLoad: ReturnType<typeof setTimeout> | undefined
+
+function cancelPendingLoad(): void {
+  clearTimeout(pendingLoad)
+  pendingLoad = undefined
+}
 
 async function loadCustomer(): Promise<void> {
+  cancelPendingLoad()
   const id = Number(route.params.id)
   if (!id) return
 
@@ -89,6 +96,7 @@ async function loadCustomer(): Promise<void> {
   } catch {
     if (!controller.signal.aborted) chartError.value = true
   } finally {
+    if (activeLoad === controller) activeLoad = undefined
     if (!controller.signal.aborted) isChartLoaded.value = true
   }
 }
@@ -101,14 +109,27 @@ function selectPeriod(value: PeriodValue): void {
 watch(
   () => route.params.id,
   () => {
+    const isSwitchingWhileLoading = activeLoad !== undefined || pendingLoad !== undefined
     customerStore.selectedViewCustomer = {}
     chartData.value = {}
-    selectPeriod({ preset: 'this_year' })
+    period.value = { preset: 'this_year' }
+
+    if (isSwitchingWhileLoading) {
+      activeLoad?.abort()
+      cancelPendingLoad()
+      // Let consecutive selections settle before dispatching another request.
+      pendingLoad = setTimeout(() => void loadCustomer(), 95)
+    } else {
+      void loadCustomer()
+    }
   },
   { immediate: true },
 )
 
-onBeforeUnmount(() => activeLoad?.abort())
+onBeforeUnmount(() => {
+  cancelPendingLoad()
+  activeLoad?.abort()
+})
 
 function canCreateTransaction(): boolean {
   return userStore.hasAbilities([

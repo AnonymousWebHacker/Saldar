@@ -49,6 +49,7 @@ interface Props {
   currency?: CurrencyConfig | null
   height?: number
   ariaLabel?: string
+  animate?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -56,6 +57,7 @@ const props = withDefaults(defineProps<Props>(), {
   currency: null,
   height: 280,
   ariaLabel: '',
+  animate: true,
 })
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -212,7 +214,7 @@ function buildConfig(): ChartConfiguration<'line' | 'bar'> {
       responsive: true,
       maintainAspectRatio: false,
       // No animated draw-in for people who asked their system for less motion
-      animation: prefersReducedMotion() ? false : { duration: 300 },
+      animation: props.animate && !prefersReducedMotion() ? { duration: 300 } : false,
       interaction: { mode: 'index', intersect: false },
       // A reversed axis ends at the left edge, where nothing pads its last label
       layout: { padding: isRtl.value ? { left: 12 } : 0 },

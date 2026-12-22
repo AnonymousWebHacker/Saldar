@@ -156,6 +156,7 @@ const kpis = computed<Kpi[]>(() => [
             :expenses="chartData.expenseTotals ?? []"
             :series-labels="seriesLabels"
             :currency="companyStore.selectedCompanyCurrency"
+            :animate="false"
             :height="isPhone ? 200 : 260"
             :aria-label="$t('dashboard.cashflow.title')"
           />
