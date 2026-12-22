@@ -120,10 +120,12 @@ export async function fetchDocumentBlob(
   path: string,
   params: Record<string, unknown> = {},
   fallbackFilename: string = FALLBACK_FILENAME,
+  signal?: AbortSignal,
 ): Promise<FetchedDocument> {
   const response = await client.get<Blob>(serverPath(path), {
     params,
     responseType: 'blob',
+    signal,
   })
 
   const blob = response.data

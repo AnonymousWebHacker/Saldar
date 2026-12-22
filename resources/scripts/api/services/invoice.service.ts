@@ -90,8 +90,8 @@ export const invoiceService = {
     return data
   },
 
-  async get(id: number): Promise<ApiResponse<Invoice>> {
-    const { data } = await client.get(`${API.INVOICES}/${id}`)
+  async get(id: number, signal?: AbortSignal): Promise<ApiResponse<Invoice>> {
+    const { data } = await client.get(`${API.INVOICES}/${id}`, { signal })
     return data
   },
 

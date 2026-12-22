@@ -250,7 +250,8 @@ test('Manager can set up schedules and Read only can only see them', function ()
     $this->postJson('/api/v1/recurring-costs', recurringBillPayload($this))->assertSuccessful();
 
     Sanctum::actingAs($member('preset:read-only'));
-    $this->getJson('/api/v1/recurring-costs')->assertOk()->assertJsonCount(1, 'data');
+    $this->getJson('/api/v1/recurring-costs')->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.currency.id', $this->currencyId);
     $this->postJson('/api/v1/recurring-costs', recurringBillPayload($this))->assertForbidden();
 });
 

@@ -187,7 +187,7 @@ const v$ = useVuelidate(
 
 onMounted(async () => {
   // Installs have few companies; one generous page keeps the picker local.
-  const companyPage = await adminStore.fetchCompanies({ limit: 500, orderByField: 'name', orderBy: 'asc' })
+  const companyPage = await adminStore.fetchCompanies({ view: 'table', limit: 500, orderByField: 'name', orderBy: 'asc' })
   companies.value = companyPage.data.map((company) => ({ id: company.id, name: company.name }))
 
   if (!isCreate.value) {

@@ -118,7 +118,7 @@
       <template #cell-template_amount="{ row }"
         ><BaseFormatMoney
           :amount="recurringAmount(row.data as PurchaseRecord).amount"
-          :currency="templateCurrency(row.data as PurchaseRecord)" /><span
+          :currency="row.data.currency ?? row.data.supplier?.currency" /><span
           v-if="recurringAmount(row.data as PurchaseRecord).plusTax"
           class="ms-1 text-xs text-muted"
           >{{ $t('purchases.plus_tax') }}</span
@@ -156,18 +156,16 @@
   </BasePage>
 </template>
 <script setup lang="ts">
-import { ref, computed, reactive, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, reactive, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/scripts/stores/user.store'
 import { purchaseService } from '@/scripts/api/services/purchase.service'
-import { useGlobalStore } from '@/scripts/stores/global.store'
 import type {
   PurchaseKind,
   PurchaseRecord,
   RecurringCostMode,
 } from '@/scripts/types/domain/purchase'
-import type { Currency } from '@/scripts/types/domain/currency'
 import { useFrequencyPresets } from '@/scripts/components/recurrence/use-frequency-presets'
 import type {
   ColumnDef,
@@ -196,26 +194,9 @@ const props = defineProps<{
 const router = useRouter(),
   route = useRoute(),
   user = useUserStore(),
-  globalStore = useGlobalStore(),
   { t } = useI18n()
 const recurring = computed(() => props.kind === 'recurring-costs')
 const { labelFor: frequencyLabel } = useFrequencyPresets(t)
-const currencies = ref<Currency[]>([])
-onMounted(async () => {
-  if (!recurring.value) return
-  try {
-    currencies.value = await globalStore.fetchCurrencies()
-  } catch {
-    // Amounts fall back to the company currency.
-  }
-})
-function templateCurrency(row: PurchaseRecord) {
-  return (
-    currencies.value.find(
-      (currency) => currency.id === Number(row.template?.currency_id),
-    ) ?? row.supplier?.currency
-  )
-}
 const table = ref<{ refresh: () => void } | null>(null)
 const total = ref(0),
   error = ref(''),

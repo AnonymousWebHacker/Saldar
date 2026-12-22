@@ -20,6 +20,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class UserResource extends JsonResource
 {
+    public const ADMIN_TABLE = 'accounts.user-resource.admin-table';
+
     private bool $includeCompanies = true;
 
     private bool $includeProfileDetails = true;
@@ -44,6 +46,14 @@ class UserResource extends JsonResource
     public function toArray($request): array
     {
         $user = $this->resource;
+
+        if ($request->attributes->get(self::ADMIN_TABLE)) {
+            return [
+                ...$user->only(['id', 'name', 'email', 'role']),
+                'is_super_admin' => $user->isSuperAdmin(),
+                'companies' => $user->companies->map(fn ($company) => $company->only(['id', 'name'])),
+            ];
+        }
 
         if (($format = $request->attributes->get('table_date_format')) !== null) {
             return [

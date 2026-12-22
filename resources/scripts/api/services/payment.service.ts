@@ -47,8 +47,8 @@ export const paymentService = {
     return data
   },
 
-  async get(id: number): Promise<ApiResponse<Payment>> {
-    const { data } = await client.get(`${API.PAYMENTS}/${id}`)
+  async get(id: number, signal?: AbortSignal): Promise<ApiResponse<Payment>> {
+    const { data } = await client.get(`${API.PAYMENTS}/${id}`, { signal })
     return data
   },
 

@@ -20,10 +20,15 @@ class UsersController extends Controller
     {
         $limit = $request->has('limit') ? $request->limit : 10;
 
-        $users = User::with('companies')
+        $table = $request->query('view') === 'table';
+        $users = User::with($table ? 'companies:id,name' : 'companies')
             ->applyFilters($request->all())
             ->latest()
             ->paginate($limit);
+
+        if ($table) {
+            $request->attributes->set(UserResource::ADMIN_TABLE, true);
+        }
 
         return UserResource::collection($users);
     }

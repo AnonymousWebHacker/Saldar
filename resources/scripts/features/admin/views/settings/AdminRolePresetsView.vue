@@ -19,15 +19,15 @@ const notificationStore = useNotificationStore()
 
 const presets = ref<RolePreset[]>([])
 const catalogue = ref<AbilityDefinition[]>([])
+const catalogueLoaded = ref(false)
+const openingEditor = ref(false)
 const isFetching = ref<boolean>(true)
 const showModal = ref<boolean>(false)
 const editing = ref<RolePreset | null>(null)
 
 async function load(): Promise<void> {
   try {
-    const [list, abilities] = await Promise.all([rolePresetService.list(), rolePresetService.abilities()])
-    presets.value = list
-    catalogue.value = abilities
+    presets.value = await rolePresetService.list()
   } catch (err: unknown) {
     notify(err)
   } finally {
@@ -40,9 +40,21 @@ function notify(err: unknown): void {
   notificationStore.showNotification({ type: 'error', message: getErrorTranslationKey(message) ?? message })
 }
 
-function open(preset: RolePreset | null): void {
-  editing.value = preset
-  showModal.value = true
+async function open(preset: RolePreset | null): Promise<void> {
+  if (openingEditor.value) return
+  openingEditor.value = true
+  try {
+    if (!catalogueLoaded.value) {
+      catalogue.value = await rolePresetService.abilities()
+      catalogueLoaded.value = true
+    }
+    editing.value = preset
+    showModal.value = true
+  } catch (err: unknown) {
+    notify(err)
+  } finally {
+    openingEditor.value = false
+  }
 }
 
 function confirmDelete(preset: RolePreset): void {
@@ -76,7 +88,7 @@ onMounted(load)
   <BasePage>
     <BaseSettingCard :title="$t('settings.role_presets.title')" :description="$t('settings.role_presets.description')">
       <template #action>
-        <BaseButton variant="primary-outline" :disabled="isFetching" @click="open(null)">
+        <BaseButton variant="primary-outline" :disabled="isFetching || openingEditor" @click="open(null)">
           <template #left="slotProps">
             <BaseIcon name="PlusIcon" :class="slotProps.class" />
           </template>
@@ -105,7 +117,7 @@ onMounted(load)
             </p>
           </div>
 
-          <BaseButton size="sm" variant="white" @click="open(preset)">
+          <BaseButton size="sm" variant="white" :disabled="openingEditor" @click="open(preset)">
             {{ $t('general.edit') }}
           </BaseButton>
           <BaseButton

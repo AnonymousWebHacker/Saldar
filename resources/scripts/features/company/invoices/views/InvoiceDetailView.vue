@@ -1,7 +1,7 @@
 <template>
-  <div v-if="invoiceData" class="flex min-h-full">
+  <div class="flex min-h-full">
 
-    <BasePage class="min-w-0">
+    <BasePage v-if="invoiceData" class="min-w-0">
       <BasePageHeader :help="$t(invoiceData?.type === 'CREDIT_NOTE' ? 'page_help.credit_notes' : 'page_help.invoices')" :title="pageTitle">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('invoices.invoice', 2)" to="/admin/invoices" />
@@ -235,6 +235,14 @@
         />
       </BaseActionBar>
     </BasePage>
+    <BasePage v-else class="min-w-0">
+      <div class="flex min-h-28 items-center justify-center" :aria-busy="!detailFailed">
+        <BaseButton v-if="detailFailed" variant="white" @click="loadInvoice">
+          {{ $t('general.retry') }}
+        </BaseButton>
+        <BaseSpinner v-else class="w-7 h-7 text-subtle" />
+      </div>
+    </BasePage>
 
     <!-- The other invoices, beside the one on screen (wide screens only) -->
     <RecordListPane
@@ -308,6 +316,8 @@ import type { Invoice, InvoicePaymentAllocation, InvoiceTableRow } from '../../.
 import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
+import { useSidebarDetailLoader } from '@/scripts/composables/use-sidebar-detail-loader'
+import { invoiceService } from '@/scripts/api/services/invoice.service'
 
 interface Props {
   canEdit?: boolean
@@ -458,12 +468,6 @@ const shareableLink = computed<string>(() => {
   return `/invoices/pdf/${invoiceData.value?.unique_hash ?? ''}`
 })
 
-watch(route, (to) => {
-  if (to.name === 'invoices.view') {
-    loadInvoice()
-  }
-})
-
 function onMarkAsSent(): void {
   dialogStore.openDialog({
     title: t('general.are_you_sure'),
@@ -578,12 +582,25 @@ function addScrollListener(): void {
   })
 }
 
-async function loadInvoice(): Promise<void> {
-  const response = await invoiceStore.fetchInvoice(Number(route.params.id))
-  if (response.data) {
-    invoiceData.value = { ...response.data.data } as Invoice
+const { failed: detailFailed, load: loadInvoice, select: selectInvoice } = useSidebarDetailLoader(async (signal) => {
+  const id = Number(route.params.id)
+  if (!id) return
+
+  const response = await invoiceService.get(id, signal)
+  if (!signal.aborted && Number(route.params.id) === id) {
+    invoiceData.value = response.data
   }
-}
+})
+
+watch(
+  () => route.params.id,
+  () => {
+    if (route.name !== 'invoices.view') return
+    invoiceData.value = null
+    selectInvoice()
+  },
+  { immediate: true },
+)
 
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
 
@@ -620,5 +637,4 @@ function sortData(): void {
 
 // Initialize
 loadInvoices()
-loadInvoice()
 </script>

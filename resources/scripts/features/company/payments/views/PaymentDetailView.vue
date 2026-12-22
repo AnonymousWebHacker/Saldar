@@ -1,7 +1,7 @@
 <template>
   <div class="flex min-h-full">
 
-    <BasePage class="min-w-0">
+    <BasePage v-if="paymentData.id" class="min-w-0">
       <BasePageHeader :help="$t('page_help.payments')" :title="pageTitle">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('payments.payment', 2)" to="/admin/payments" />
@@ -97,6 +97,14 @@
         :title="currentPayment.payment_number ? `${currentPayment.payment_number}.pdf` : ''"
       />
     </BasePage>
+    <BasePage v-else class="min-w-0">
+      <div class="flex min-h-28 items-center justify-center" :aria-busy="!detailFailed">
+        <BaseButton v-if="detailFailed" variant="white" @click="loadPayment">
+          {{ $t('general.retry') }}
+        </BaseButton>
+        <BaseSpinner v-else class="w-7 h-7 text-subtle" />
+      </div>
+    </BasePage>
 
     <!-- The other payments, beside the one on screen (wide screens only) -->
     <RecordListPane
@@ -148,6 +156,8 @@ import type { Invoice } from '../../../../types/domain/invoice'
 import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
+import { useSidebarDetailLoader } from '@/scripts/composables/use-sidebar-detail-loader'
+import { paymentService } from '@/scripts/api/services/payment.service'
 
 interface Props {
   canEdit?: boolean
@@ -257,13 +267,6 @@ function onSearchText(value: string): void {
   onSearch()
 }
 
-watch(route, () => {
-  loadPayment()
-})
-
-loadPayments()
-loadPayment()
-
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
 
 function onSearch(): void {
@@ -331,17 +334,30 @@ async function loadPayments(
   }
 }
 
-async function loadPayment(): Promise<void> {
-  if (!route.params.id) return
+const { failed: detailFailed, load: loadPayment, select: selectPayment } = useSidebarDetailLoader(async (signal) => {
+  const id = Number(route.params.id)
+  if (!id) return
 
   isFetching.value = true
-  const response = await paymentStore.fetchPayment(Number(route.params.id))
-
-  if (response.data) {
-    isFetching.value = false
-    paymentData.value = { ...response.data.data } as Payment
+  try {
+    const response = await paymentService.get(id, signal)
+    if (!signal.aborted && Number(route.params.id) === id) {
+      paymentData.value = response.data
+    }
+  } finally {
+    if (!signal.aborted) isFetching.value = false
   }
-}
+})
+
+watch(
+  () => route.params.id,
+  () => {
+    if (route.name !== 'payments.view') return
+    paymentData.value = {}
+    selectPayment()
+  },
+  { immediate: true },
+)
 
 function scrollToPayment(): void {
   const el = document.getElementById(`payment-${route.params.id}`)
@@ -387,4 +403,5 @@ function onPaymentSend(): void {
     refreshData: () => loadPayment(),
   })
 }
+loadPayments()
 </script>

@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\DB;
  */
 class CompanyResource extends JsonResource
 {
+    public const ADMIN_TABLE = 'accounts.company-resource.admin-table';
+
     public const NAVIGATION_ONLY = 'accounts.company-resource.navigation-only';
 
     private const PROFILE_KEYS = ['appearance', 'catalog_type', 'module.payment-gateway-manager.yape_qr'];
@@ -81,6 +83,13 @@ class CompanyResource extends JsonResource
     public function toArray($request): array
     {
         $company = $this->resource;
+        if ($request->attributes->get(self::ADMIN_TABLE)) {
+            return [
+                ...$company->only(['id', 'name', 'owner_id']),
+                'owner' => $company->owner?->only(['id', 'name', 'email']),
+            ];
+        }
+
         $navigation = $request->attributes->get(self::NAVIGATION_ONLY);
 
         $profiles = $request->attributes->get(self::WORKSPACE_PROFILES);

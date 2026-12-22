@@ -23,6 +23,7 @@ export interface AdminDashboardData {
 }
 
 export interface FetchCompaniesParams {
+  view?: 'table'
   search?: string
   orderByField?: string
   orderBy?: string
@@ -31,6 +32,7 @@ export interface FetchCompaniesParams {
 }
 
 export interface FetchUsersParams {
+  view?: 'table'
   display_name?: string
   email?: string
   phone?: string

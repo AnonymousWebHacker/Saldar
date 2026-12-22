@@ -168,3 +168,26 @@ test('only the super administrator can create users or read company roles', func
     postJson('api/v1/super-admin/users', newUserPayload())->assertForbidden();
     getJson("api/v1/super-admin/companies/{$this->company->id}/roles")->assertForbidden();
 });
+
+test('administration tables include only the displayed account and company fields', function () {
+    $this->admin->companies()->syncWithoutDetaching([$this->company->id]);
+
+    $company = getJson('api/v1/super-admin/companies?view=table&search='.urlencode($this->company->name))
+        ->assertOk()
+        ->assertJsonStructure(['data', 'meta' => ['total']])
+        ->json('data.0');
+    expect($company['id'])->toBe($this->company->id)
+        ->and(array_keys($company['owner']))->toBe(['id', 'name', 'email'])
+        ->and($company)->not->toHaveKey('address');
+
+    getJson('api/v1/super-admin/users?view=table&email='.urlencode($this->admin->email))
+        ->assertOk()
+        ->assertJsonPath('data.0.is_super_admin', true)
+        ->assertJsonPath('data.0.companies.0.id', $this->company->id)
+        ->assertJsonMissingPath('data.0.roles')
+        ->assertJsonMissingPath('data.0.companies.0.logo');
+
+    Sanctum::actingAs(User::factory()->create(['role' => 'user']), ['*']);
+    getJson('api/v1/super-admin/companies?view=table')->assertForbidden();
+    getJson('api/v1/super-admin/users?view=table')->assertForbidden();
+});

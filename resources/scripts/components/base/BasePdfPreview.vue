@@ -37,24 +37,26 @@ const canEmbed = computed<boolean>(() => !isNative() && !isPhone.value)
 let loaded: FetchedDocument | null = null
 // Only the newest request may write to the state; a fast click through two
 // invoices must not end on whichever PDF rendered slower.
-let request = 0
+let request: AbortController | undefined
 
 function release(): void {
+  request?.abort()
+  request = undefined
   revokePreviewUrl(previewUrl.value)
   previewUrl.value = null
   loaded = null
 }
 
 async function load(path: string): Promise<void> {
-  const ticket = ++request
-
   release()
+  const controller = new AbortController()
+  request = controller
   status.value = 'loading'
 
   try {
-    const fetched = await fetchDocumentBlob(path)
+    const fetched = await fetchDocumentBlob(path, undefined, undefined, controller.signal)
 
-    if (ticket !== request) {
+    if (controller.signal.aborted) {
       return
     }
 
@@ -64,9 +66,11 @@ async function load(path: string): Promise<void> {
 
     status.value = 'ready'
   } catch {
-    if (ticket === request) {
+    if (!controller.signal.aborted) {
       status.value = 'error'
     }
+  } finally {
+    if (request === controller) request = undefined
   }
 }
 
@@ -91,7 +95,6 @@ watch(
       return
     }
 
-    request++
     release()
     status.value = 'idle'
   },

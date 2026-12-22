@@ -240,7 +240,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<TableResult> {
 
   isFetchingInitialData.value = true
 
-  const response = await adminStore.fetchUsers(params)
+  const response = await adminStore.fetchUsers({ ...params, view: 'table' })
 
   isFetchingInitialData.value = false
 

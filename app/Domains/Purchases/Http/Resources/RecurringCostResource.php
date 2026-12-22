@@ -2,6 +2,7 @@
 
 namespace App\Domains\Purchases\Http\Resources;
 
+use App\Domains\Money\Http\Resources\CurrencyResource;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\RecurringCost;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class RecurringCostResource extends JsonResource
             'due_days' => (int) $this->due_days,
             'create_as_draft' => (bool) $this->create_as_draft,
             'notify_creator' => (bool) $this->notify_creator,
+            'currency' => new CurrencyResource($this->whenLoaded('templateCurrency')),
             'template' => (object) ($this->template ?? []),
             'last_error' => $this->last_error === null ? null : (string) $this->last_error,
             'supplier' => new SupplierResource($this->whenLoaded('supplier')),

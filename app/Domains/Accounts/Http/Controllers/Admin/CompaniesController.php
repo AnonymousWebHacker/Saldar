@@ -27,8 +27,9 @@ class CompaniesController extends Controller
 
     public function index(Request $request)
     {
+        $table = $request->query('view') === 'table';
         $companies = Company::query()
-            ->with(['owner', 'address'])
+            ->with($table ? ['owner:id,name,email'] : ['owner', 'address'])
             ->when($request->has('search'), function ($query) use ($request) {
                 $query->where('name', 'like', '%'.$request->search.'%');
             })
@@ -38,6 +39,10 @@ class CompaniesController extends Controller
                 $query->orderBy('name', 'asc');
             })
             ->paginate($request->input('limit', 10));
+
+        if ($table) {
+            $request->attributes->set(CompanyResource::ADMIN_TABLE, true);
+        }
 
         return CompanyResource::collection($companies);
     }

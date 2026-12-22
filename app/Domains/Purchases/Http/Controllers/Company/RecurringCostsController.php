@@ -2,6 +2,7 @@
 
 namespace App\Domains\Purchases\Http\Controllers\Company;
 
+use App\Domains\Money\Models\Currency;
 use App\Domains\Purchases\Application\RecurringCostService;
 use App\Domains\Purchases\Http\Requests\RecurringCostActionRequest;
 use App\Domains\Purchases\Http\Requests\RecurringCostRequest;
@@ -30,7 +31,18 @@ class RecurringCostsController extends Controller
 
         $limit = min(100, max(1, $request->integer('limit', 20)));
 
-        return RecurringCostResource::collection($query->orderByDesc('id')->paginate($limit));
+        $page = $query->orderByDesc('id')->paginate($limit);
+        $currencyIds = $page->getCollection()->map(fn (RecurringCost $cost) => (int) ($cost->template['currency_id'] ?? 0))
+            ->filter()->unique();
+        $currencies = $currencyIds->isEmpty()
+            ? collect()
+            : Currency::query()->whereIn('id', $currencyIds)->get()->keyBy('id');
+
+        foreach ($page as $cost) {
+            $cost->setRelation('templateCurrency', $currencies->get((int) ($cost->template['currency_id'] ?? 0)));
+        }
+
+        return RecurringCostResource::collection($page);
     }
 
     public function show(RecurringCost $recurringCost): RecurringCostResource
