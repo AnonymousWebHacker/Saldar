@@ -7,6 +7,7 @@ use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Domains\Money\Models\Currency;
 use App\Platform\Http\Controller;
 use App\Platform\Modules\Models\Module;
+use App\Providers\AppServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -33,7 +34,7 @@ class BootstrapController extends Controller
         // per-item signed-in check is how this has always been written; it also
         // means $menu is never assigned - and therefore reads as undefined - if
         // the menu happens to carry no items at all. Left as is on purpose.
-        $portalMenu = \Menu::get('customer_portal_menu');
+        $portalMenu = app()->getProvider(AppServiceProvider::class)->navigation('customer_portal_menu');
 
         foreach ($portalMenu->items->toArray() as $entry) {
             if (! $customer) {

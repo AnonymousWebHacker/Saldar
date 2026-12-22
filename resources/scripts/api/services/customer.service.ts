@@ -157,9 +157,10 @@ export const customerService = {
 
   async getStats(
     id: number,
-    params?: CustomerStatsParams
+    params?: CustomerStatsParams,
+    signal?: AbortSignal,
   ): Promise<CustomerStatsResponse> {
-    const { data } = await client.get(`${API.CUSTOMER_STATS}/${id}/stats`, { params })
+    const { data } = await client.get(`${API.CUSTOMER_STATS}/${id}/stats`, { params: { ...params, view: 'preview' }, signal })
     return data
   },
 

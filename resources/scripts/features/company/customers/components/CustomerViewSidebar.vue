@@ -93,7 +93,7 @@ async function loadCustomers(
   }
 
   isFetching.value = true
-  const response = await customerStore.fetchCustomers({
+  const response = await customerStore.fetchCustomerTable({
     page: pageNumber ?? 1,
     ...params,
     limit: 15,

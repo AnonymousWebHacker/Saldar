@@ -40,14 +40,9 @@ class CustomerStatsController extends Controller
             $request->validated('to_date'),
         );
 
-        // The row is read a second time instead of reusing the bound instance.
-        // Nothing the provider does requires it, but the reload is what the
-        // resource ends up rendering, so it stays.
-        $fresh = Customer::query()->find($customer->id);
+        $this->customerStatementQuery->hydrateAccountSummaries([$customer]);
 
-        $this->customerStatementQuery->hydrateAccountSummaries([$fresh]);
-
-        return (new CustomerResource($fresh))
+        return (new CustomerResource($customer, preview: $request->query('view') === 'preview'))
             ->additional(['meta' => ['chartData' => $chartData]]);
     }
 }

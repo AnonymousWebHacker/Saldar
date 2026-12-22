@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useCustomerStore } from '../store'
 import { useUserStore } from '../../../../stores/user.store'
@@ -7,6 +7,8 @@ import CustomerDropdown from '../components/CustomerDropdown.vue'
 import CustomerViewSidebar from '@/scripts/features/company/customers/components/CustomerViewSidebar.vue'
 import CustomerChart from '@/scripts/features/company/customers/components/CustomerChart.vue'
 import CustomerStatement from '@/scripts/features/company/customers/components/CustomerStatement.vue'
+import type { CustomerStatsChartData } from '@/scripts/api/services/customer.service'
+import { periodParams, type PeriodValue } from '@/scripts/utils/period'
 import type { Customer } from '@/scripts/types/domain/customer'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
@@ -62,15 +64,51 @@ const canViewStatement = computed(() => {
     && userStore.hasAbilities(ABILITIES.VIEW_FINANCIAL_REPORTS)
 })
 
+const period = ref<PeriodValue>({ preset: 'this_year' })
+const chartData = ref<Partial<CustomerStatsChartData>>({})
+const isChartLoaded = ref(false)
+const chartError = ref(false)
+let activeLoad: AbortController | undefined
+
+async function loadCustomer(): Promise<void> {
+  const id = Number(route.params.id)
+  if (!id) return
+
+  activeLoad?.abort()
+  const controller = new AbortController()
+  activeLoad = controller
+  chartError.value = false
+  isChartLoaded.value = false
+
+  try {
+    const response = await customerStore.fetchViewCustomer(
+      { id, ...periodParams(period.value) },
+      controller.signal,
+    )
+    if (!controller.signal.aborted) chartData.value = response.meta.chartData
+  } catch {
+    if (!controller.signal.aborted) chartError.value = true
+  } finally {
+    if (!controller.signal.aborted) isChartLoaded.value = true
+  }
+}
+
+function selectPeriod(value: PeriodValue): void {
+  period.value = value
+  void loadCustomer()
+}
+
 watch(
   () => route.params.id,
-  (id) => {
-    if (id) {
-      void customerStore.fetchViewCustomer({ id: Number(id) })
-    }
+  () => {
+    customerStore.selectedViewCustomer = {}
+    chartData.value = {}
+    selectPeriod({ preset: 'this_year' })
   },
   { immediate: true },
 )
+
+onBeforeUnmount(() => activeLoad?.abort())
 
 function canCreateTransaction(): boolean {
   return userStore.hasAbilities([
@@ -179,7 +217,7 @@ function refreshData(): void {
           <ExtensionSlot name="entity" entity="customer" area="actions:detail" :context="extensionContext" />
 
           <CustomerDropdown
-            v-if="hasAtleastOneAbility()"
+            v-if="selectedCustomer && hasAtleastOneAbility()"
             :row="customerStore.selectedViewCustomer"
             :load-data="refreshData"
           />
@@ -203,7 +241,14 @@ function refreshData(): void {
 
       <BaseTabGroup>
         <BaseTab :title="$t('customers.overview')">
-          <CustomerChart />
+          <CustomerChart
+            :chart-data="chartData"
+            :period="period"
+            :is-loaded="isChartLoaded"
+            :load-error="chartError"
+            @retry="loadCustomer"
+            @select-period="selectPeriod"
+          />
         </BaseTab>
         <BaseTab v-if="canViewStatement" :title="$t('customers.statement')">
           <CustomerStatement v-if="selectedCustomer" :customer="selectedCustomer" />

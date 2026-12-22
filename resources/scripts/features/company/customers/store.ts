@@ -166,20 +166,20 @@ export const useCustomerStore = defineStore('customer', () => {
   }
 
   async function fetchViewCustomer(
-    params: { id: number } & CustomerStatsParams
+    params: { id: number } & CustomerStatsParams,
+    signal: AbortSignal,
   ): Promise<CustomerStatsResponse> {
     isFetchingViewData.value = true
     try {
       const { id, ...queryParams } = params
-      const response = await customerService.getStats(id, queryParams)
-      selectedViewCustomer.value = {}
-      Object.assign(selectedViewCustomer.value, response.data)
-      isFetchingViewData.value = false
+      const response = await customerService.getStats(id, queryParams, signal)
+      if (!signal.aborted) selectedViewCustomer.value = response.data
       return response
     } catch (err: unknown) {
-      isFetchingViewData.value = false
-      handleApiError(err)
+      if (!signal.aborted) handleApiError(err)
       throw err
+    } finally {
+      if (!signal.aborted) isFetchingViewData.value = false
     }
   }
 

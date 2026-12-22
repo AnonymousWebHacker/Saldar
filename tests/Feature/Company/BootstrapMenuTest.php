@@ -5,7 +5,6 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Purchases\Models\SupplierCredit;
 use App\Domains\Purchases\Models\SupplierRefund;
-use App\Providers\AppServiceProvider;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -17,11 +16,6 @@ beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
 
-    // Navigation is only registered at boot once the schema exists, which the
-    // in-memory test database does not until after boot.
-    if (! Menu::get('main_menu')) {
-        app()->getProvider(AppServiceProvider::class)->addMenus();
-    }
 });
 
 test('owner-only navigation survives the first bootstrap after login', function () {

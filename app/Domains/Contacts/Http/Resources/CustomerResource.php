@@ -18,6 +18,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class CustomerResource extends JsonResource
 {
+    public function __construct($resource, private readonly bool $preview = false)
+    {
+        parent::__construct($resource);
+    }
+
     public const LIST_RELATIONS = [
         'billingAddress.country',
         'shippingAddress.country',
@@ -51,7 +56,7 @@ class CustomerResource extends JsonResource
             'google_id' => $this->google_id,
             'github_id' => $this->github_id,
             'created_at' => $this->created_at,
-            'formatted_created_at' => $this->formattedCreatedAt,
+            'formatted_created_at' => $this->when(! $this->preview, fn () => $this->formattedCreatedAt),
             'updated_at' => $this->updated_at,
             'avatar' => $this->avatar,
             'due_amount' => $this->due_amount,
@@ -77,7 +82,7 @@ class CustomerResource extends JsonResource
                 fn () => CustomFieldValueResource::collection($this->fields)
             ),
             'company' => $this->when(
-                $this->company !== null,
+                ! $this->preview && $this->company !== null,
                 fn () => new CompanyResource($this->company)
             ),
             'currency' => $this->when(

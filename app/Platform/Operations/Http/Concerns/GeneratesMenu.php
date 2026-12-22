@@ -2,6 +2,8 @@
 
 namespace App\Platform\Operations\Http\Concerns;
 
+use App\Providers\AppServiceProvider;
+
 /**
  * Flattens a registered navigation tree into the plain arrays the SPA renders.
  */
@@ -14,7 +16,7 @@ trait GeneratesMenu
      */
     public function generateMenu($key, $user)
     {
-        $navigation = \Menu::get($key);
+        $navigation = app()->getProvider(AppServiceProvider::class)->navigation($key);
 
         if (! $navigation) {
             return [];

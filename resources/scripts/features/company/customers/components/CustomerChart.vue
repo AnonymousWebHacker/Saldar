@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, watch, reactive } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useCustomerStore } from '../store'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { useUserStore } from '@/scripts/stores/user.store'
 import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
@@ -11,7 +9,7 @@ import CashflowTable from '@/scripts/components/charts/CashflowTable.vue'
 import type { CashflowChartType } from '@/scripts/components/charts/CashflowChart.vue'
 import CustomerInfo from './CustomerInfo.vue'
 import type { CustomerStatsChartData } from '@/scripts/api/services/customer.service'
-import { formatPeriodRange, periodParams, yearPresets } from '@/scripts/utils/period'
+import { formatPeriodRange, yearPresets } from '@/scripts/utils/period'
 import type { PeriodValue } from '@/scripts/utils/period'
 
 interface Kpi {
@@ -23,22 +21,26 @@ interface Kpi {
 }
 
 const companyStore = useCompanyStore()
-const customerStore = useCustomerStore()
 const userStore = useUserStore()
 const { t } = useI18n()
-const route = useRoute()
 const { isPhone } = useBreakpoints()
 
-const isLoaded = ref<boolean>(false)
-// A failed load shows a retry rather than placeholders that never resolve.
-// Declared before the immediate watcher below, which calls load() at once.
-const loadError = ref<boolean>(false)
-const chartData = reactive<Partial<CustomerStatsChartData>>({})
-const period = ref<PeriodValue>({ preset: 'this_year' })
+const props = defineProps<{
+  chartData: Partial<CustomerStatsChartData>
+  period: PeriodValue
+  isLoaded: boolean
+  loadError: boolean
+}>()
+
+const emit = defineEmits<{
+  retry: []
+  selectPeriod: [value: PeriodValue]
+}>()
+
 const presets = computed(() => yearPresets(t))
 
 const periodSummary = computed<string>(() => {
-  const resolved = chartData.period
+  const resolved = props.chartData.period
 
   return resolved
     ? formatPeriodRange(resolved.from, resolved.to, userStore.currentUserSettings.language)
@@ -60,69 +62,33 @@ const kpis = computed<Kpi[]>(() => [
   {
     key: 'sales',
     label: seriesLabels.value[0],
-    amount: chartData.salesTotal ?? 0,
+    amount: props.chartData.salesTotal ?? 0,
     icon: 'DocumentTextIcon',
     chip: 'bg-chart-1/12 text-chart-1',
   },
   {
     key: 'receipts',
     label: seriesLabels.value[1],
-    amount: chartData.totalReceipts ?? 0,
+    amount: props.chartData.totalReceipts ?? 0,
     icon: 'BanknotesIcon',
     chip: 'bg-chart-2/12 text-chart-2',
   },
   {
     key: 'expenses',
     label: seriesLabels.value[2],
-    amount: chartData.totalExpenses ?? 0,
+    amount: props.chartData.totalExpenses ?? 0,
     icon: 'CreditCardIcon',
     chip: 'bg-chart-3/12 text-chart-3',
   },
   {
     key: 'net',
     label: t('dashboard.chart_info.net_income'),
-    amount: chartData.netProfit ?? 0,
+    amount: props.chartData.netProfit ?? 0,
     icon: 'ScaleIcon',
     chip: 'bg-primary-50 text-primary-600',
   },
 ])
 
-watch(
-  () => route.params.id,
-  (id) => {
-    period.value = { preset: 'this_year' }
-
-    if (id) {
-      isLoaded.value = false
-      void load()
-    }
-  },
-  { immediate: true },
-)
-
-async function load(): Promise<void> {
-  loadError.value = false
-
-  try {
-    const response = await customerStore.fetchViewCustomer({
-      id: Number(route.params.id),
-      ...periodParams(period.value),
-    })
-
-    if (response.meta?.chartData) {
-      Object.assign(chartData, response.meta.chartData)
-    }
-  } catch {
-    loadError.value = true
-  } finally {
-    isLoaded.value = true
-  }
-}
-
-function selectPeriod(value: PeriodValue): void {
-  period.value = value
-  void load()
-}
 </script>
 
 <template>
@@ -134,7 +100,7 @@ function selectPeriod(value: PeriodValue): void {
         role="alert"
       >
         <span class="text-sm text-body">{{ $t('customers.activity_load_failed') }}</span>
-        <BaseButton size="sm" variant="primary-outline" @click="load">
+        <BaseButton size="sm" variant="primary-outline" @click="emit('retry')">
           {{ $t('general.retry') }}
         </BaseButton>
       </div>
@@ -153,7 +119,7 @@ function selectPeriod(value: PeriodValue): void {
               :model-value="period"
               :presets="presets"
               :summary="periodSummary"
-              @update:model-value="selectPeriod"
+              @update:model-value="emit('selectPeriod', $event)"
             />
           </div>
 

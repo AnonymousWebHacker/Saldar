@@ -105,6 +105,16 @@ test('customer stats', function () {
                 ],
             ],
         ]);
+    $preview = getJson("api/v1/customers/{$customer->id}/stats?view=preview")
+        ->assertOk()
+        ->assertJsonPath('data.id', $customer->id)
+        ->assertJsonPath('data.name', $customer->name)
+        ->assertJsonPath('data.account_balance', $response->json('data.account_balance'))
+        ->assertJsonMissingPath('data.company')
+        ->assertJsonMissingPath('data.formatted_created_at');
+
+    expect($preview->json('meta.chartData'))->toEqual($response->json('meta.chartData'));
+
 });
 
 test('customer stats cover a custom range, for that customer alone', function () {

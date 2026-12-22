@@ -70,10 +70,6 @@ class AppServiceProvider extends ServiceProvider
             fn (string $model): string => 'Database\\Factories\\'.class_basename($model).'Factory'
         );
 
-        // Menu definitions only read configuration. Their consumers filter
-        // permissions, so registering them does not need a database connection.
-        $this->addMenus();
-
         $this->bootBroadcast();
 
         // The public demo build must never put real mail on the wire. Its
@@ -82,6 +78,15 @@ class AppServiceProvider extends ServiceProvider
         if (config('app.env') === 'demo') {
             Mail::fake();
         }
+    }
+
+    public function navigation(string $name)
+    {
+        if (! \Menu::get($name)) {
+            $this->addMenus($name);
+        }
+
+        return \Menu::get($name);
     }
 
     /**
@@ -99,7 +104,7 @@ class AppServiceProvider extends ServiceProvider
      * one is built from. Note the customer portal menu is registered under a
      * name that differs from its config key.
      */
-    public function addMenus()
+    public function addMenus(?string $only = null)
     {
         $sources = [
             'main_menu' => 'invoiceshelf.main_menu',
@@ -109,6 +114,10 @@ class AppServiceProvider extends ServiceProvider
         ];
 
         foreach ($sources as $name => $configKey) {
+            if ($only !== null && $name !== $only) {
+                continue;
+            }
+
             \Menu::make($name, function ($menu) use ($configKey) {
                 foreach (config($configKey) as $data) {
                     $this->generateMenu($menu, $data);
