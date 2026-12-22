@@ -17,6 +17,7 @@ use App\Http\Middleware\RestrictPortalHost;
 use App\Http\Middleware\TrimStrings;
 use App\Http\Middleware\TrustProxies;
 use App\Platform\Modules\Runtime\ModuleRuntimeAutoloader;
+use App\Platform\Operations\Application\RuntimeConfigRepository;
 use App\Platform\Operations\Demo\BlockDemoChanges;
 use App\Platform\Operations\Http\Middleware\CronJobMiddleware;
 use App\Platform\Operations\Http\Middleware\EnsureNotContainerized;
@@ -29,6 +30,7 @@ use App\Platform\Pdf\Http\Middleware\PdfMiddleware;
 use App\Providers\AppServiceProvider;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\CheckForMaintenanceMode;
@@ -45,7 +47,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 // service providers during application bootstrap.
 ModuleRuntimeAutoloader::registerInstalledModules(dirname(__DIR__).'/Modules');
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withProviders([
         ServiceProvider::class,
     ])
@@ -126,3 +128,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // on a public endpoint is routine traffic rather than an error.
         $exceptions->dontReport(OAuthServerException::class);
     })->create();
+
+$app->afterBootstrapping(LoadConfiguration::class, static function (Application $app): void {
+    $app->instance('config', new RuntimeConfigRepository($app['config']->all()));
+});
+
+return $app;

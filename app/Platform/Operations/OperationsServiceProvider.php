@@ -3,6 +3,7 @@
 namespace App\Platform\Operations;
 
 use App\Platform\Operations\Application\ActiveDatabaseConnection;
+use App\Platform\Operations\Application\RuntimeConfigRepository;
 use App\Platform\Operations\Application\RuntimeConfigurationService;
 use App\Platform\Operations\Console\CatchUp;
 use App\Platform\Operations\Console\InstallInvoiceShelf;
@@ -24,9 +25,15 @@ class OperationsServiceProvider extends ServiceProvider
         $this->app->singleton(RuntimeConfigurationService::class);
         $this->app->singleton(ActiveDatabaseConnection::class);
         $this->app->booting(fn () => $this->app->make(ActiveDatabaseConnection::class)->apply());
+        $this->app->booted(function (): void {
+            $config = $this->app['config'];
+            if ($config instanceof RuntimeConfigRepository) {
+                $config->loadRuntimeWith(fn (string $group) => $this->app->make(RuntimeConfigurationService::class)->apply($group));
+            }
+        });
     }
 
-    public function boot(RuntimeConfigurationService $runtimeConfiguration): void
+    public function boot(): void
     {
         $this->configureInstallWizardTokenAuth();
 
@@ -41,8 +48,6 @@ class OperationsServiceProvider extends ServiceProvider
             SendWelcome::class,
             UpdateCommand::class,
         ]);
-
-        $runtimeConfiguration->apply();
     }
 
     private function configureInstallWizardTokenAuth(): void
