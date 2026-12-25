@@ -5,11 +5,16 @@ namespace App\Platform\Modules\Marketplace;
 use App\Platform\Modules\Runtime\ModuleCompatibility;
 use App\Platform\Operations\Managed\ManagedMode;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
+use Throwable;
 
 final class SaldarMarketplace
 {
-    public function __construct(private MarketplaceReleaseVerifier $verifier) {}
+    public function __construct(
+        private MarketplaceReleaseVerifier $verifier,
+        private SaldarMarketplaceTransport $transport,
+    ) {}
 
     private function entries(): array
     {
@@ -57,17 +62,11 @@ final class SaldarMarketplace
     public function release(string $slug, string $channel): ?array
     {
         $entry = $this->entries()[$slug] ?? null;
-        $path = config('saldar_marketplace.releases_file');
-        if ($entry === null || ! is_string($path) || ! is_file($path) || ! is_readable($path)) {
+        if ($entry === null || ! config('saldar_marketplace.public_keys')) {
             return null;
         }
 
-        $contents = file_get_contents($path, false, null, 0, 262145);
-        if ($contents === false || strlen($contents) > 262144) {
-            return null;
-        }
-
-        $envelope = json_decode($contents, true)[$slug][$channel] ?? null;
+        $envelope = $this->registry()[$slug][$channel] ?? null;
         if (! is_array($envelope)) {
             return null;
         }
@@ -80,15 +79,60 @@ final class SaldarMarketplace
 
         $manifest = $release['manifest'];
         $artifact = $release['artifact'];
-        $url = parse_url($artifact['download_url']);
         if ($manifest['slug'] !== $slug || $manifest['module_name'] !== $entry['module_name'] || $manifest['channel'] !== $channel
-            || ($url['scheme'] ?? null) !== 'https' || isset($url['user']) || isset($url['pass'])
-            || (($url['port'] ?? 443) !== 443)
-            || ! in_array(strtolower($url['host'] ?? ''), (array) config('saldar_marketplace.artifact_hosts'), true)
+            || ! SaldarMarketplaceTransport::allows($artifact['download_url'], (array) config('saldar_marketplace.artifact_hosts'))
             || $artifact['bytes'] > config('invoiceshelf.marketplace.max_zip_compressed_bytes')) {
             return null;
         }
 
         return $release;
+    }
+
+    private function registry(): array
+    {
+        $path = config('saldar_marketplace.releases_file');
+        if (is_string($path) && $path !== '') {
+            return $this->readRegistry($path);
+        }
+
+        $url = config('saldar_marketplace.registry_url');
+        $hosts = (array) config('saldar_marketplace.registry_hosts');
+        if (! is_string($url) || ! SaldarMarketplaceTransport::allows($url, $hosts)) {
+            return [];
+        }
+
+        return Cache::remember('saldar-module-registry:'.hash('sha256', serialize([$url, $hosts])), 300, function () use ($url, $hosts): array {
+            $file = tmpfile();
+            if ($file === false) {
+                return [];
+            }
+
+            try {
+                $path = stream_get_meta_data($file)['uri'];
+                $this->transport->download($url, $path, 262144, $hosts, 5);
+
+                return $this->readRegistry($path);
+            } catch (Throwable) {
+                return [];
+            } finally {
+                fclose($file);
+            }
+        });
+    }
+
+    private function readRegistry(string $path): array
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            return [];
+        }
+
+        $contents = @file_get_contents($path, false, null, 0, 262145);
+        if ($contents === false || strlen($contents) > 262144) {
+            return [];
+        }
+
+        $registry = json_decode($contents, true);
+
+        return is_array($registry) ? $registry : [];
     }
 }

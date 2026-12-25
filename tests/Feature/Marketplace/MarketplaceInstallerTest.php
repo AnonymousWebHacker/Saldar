@@ -61,14 +61,14 @@ it('only offers and installs a signed Saldar release from a pinned download host
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
     Sanctum::actingAs(User::findOrFail(1), ['*']);
     [$archive, $manifest, $keypair] = marketplaceRelease();
-    $artifact = [...$manifest['artifact'], 'download_url' => 'https://artifacts.test/secure-probe.zip', 'expires_at' => now()->addMinute()->toIso8601String()];
+    $artifact = [...$manifest['artifact'], 'download_url' => 'https://8.8.8.8/secure-probe.zip', 'expires_at' => now()->addMinute()->toIso8601String()];
     $signature = base64_encode(sodium_crypto_sign_detached(CanonicalJson::encode($manifest), sodium_crypto_sign_secretkey($keypair)));
     $registry = tempnam(sys_get_temp_dir(), 'saldar-catalog-');
     config()->set([
         'saldar_marketplace.modules.secure-probe' => ['module_name' => 'SecureProbe', 'name' => 'Signed fixture'],
         'saldar_marketplace.releases_file' => $registry,
         'saldar_marketplace.public_keys' => ['test-key' => base64_encode(sodium_crypto_sign_publickey($keypair))],
-        'saldar_marketplace.artifact_hosts' => ['artifacts.test'],
+        'saldar_marketplace.artifact_hosts' => ['8.8.8.8'],
         'app.version' => $case === 'incompatible' ? '2.0.0' : '3.1.0',
     ]);
     if ($case === 'untrusted-host') {
@@ -77,24 +77,46 @@ it('only offers and installs a signed Saldar release from a pinned download host
     if ($case === 'modified-manifest') {
         $manifest['source_commit'] = str_repeat('b', 40);
     }
-    file_put_contents($registry, json_encode(['secure-probe' => ['stable' => [
+    $registryJson = json_encode(['secure-probe' => ['stable' => [
         'success' => true, 'manifest' => $manifest, 'signature' => $signature,
         'key_id' => 'test-key', 'release_state' => 'published', 'artifact' => $artifact,
-    ]]], JSON_THROW_ON_ERROR));
-    Http::fake(['https://artifacts.test/*' => Http::response($archive)]);
+    ]]], JSON_THROW_ON_ERROR);
+    file_put_contents($registry, $registryJson);
+    $fake = ['https://8.8.8.8/*' => Http::response($archive)];
+    if (in_array($case, ['remote', 'unsafe-redirect'], true)) {
+        config()->set([
+            'saldar_marketplace.releases_file' => null,
+            'saldar_marketplace.registry_url' => 'https://1.1.1.1/registry.json',
+            'saldar_marketplace.registry_hosts' => ['1.1.1.1'],
+            'saldar_marketplace.artifact_hosts' => ['8.8.8.8', '8.8.4.4', '127.0.0.1'],
+        ]);
+        $fake = [
+            'https://1.1.1.1/*' => Http::response($registryJson),
+            'https://8.8.8.8/*' => Http::response('', 302, [
+                'Location' => $case === 'remote' ? 'https://8.8.4.4/asset.zip' : 'https://127.0.0.1/asset.zip',
+            ]),
+            'https://8.8.4.4/*' => Http::response($archive),
+        ];
+    }
+    Http::fake($fake);
     Http::preventStrayRequests();
 
     try {
         $this->getJson('/api/v1/modules/secure-probe')->assertOk()
-            ->assertJsonPath('data.install_available', $available);
+            ->assertJsonPath('data.install_available', $available || $case === 'unsafe-redirect');
         $result = $this->postJson('/api/v1/modules/install', ['slug' => 'secure-probe', 'version' => '1.0.0']);
         if ($available) {
             $result->assertOk()->assertJsonPath('success', true);
             expect(Module::query()->where('name', 'SecureProbe')->value('version'))->toBe('1.0.0');
-            Http::assertSentCount(1);
+            Http::assertSentCount($case === 'remote' ? 3 : 1);
         } else {
             $result->assertUnprocessable()->assertJsonPath('success', false);
-            Http::assertNothingSent();
+            if ($case === 'unsafe-redirect') {
+                Http::assertSentCount(2);
+                Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://127.0.0.1/'));
+            } else {
+                Http::assertNothingSent();
+            }
         }
     } finally {
         unlink($registry);
@@ -104,6 +126,8 @@ it('only offers and installs a signed Saldar release from a pinned download host
     'incompatible' => ['incompatible', false],
     'pinned host required' => ['untrusted-host', false],
     'signature required' => ['modified-manifest', false],
+    'remote registry is cached and public redirects work' => ['remote', true],
+    'private redirect rejected before requesting it' => ['unsafe-redirect', false],
 ]);
 
 it('uninstalls a signed module and refreshes the runtime', function () {
@@ -164,7 +188,7 @@ it('rejects a release signed by an unknown key before downloading an artifact', 
     $result = app(MarketplaceInstaller::class)->install('secure-probe', '1.0.0', 'stable');
 
     expect($result['success'])->toBeFalse()->and($result['error'])->toContain('unknown signing key');
-    Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://artifacts.test/'));
+    Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://8.8.8.8/'));
 });
 
 it('rejects envelope integrity metadata that differs from the signed manifest', function () {
@@ -185,7 +209,7 @@ it('rejects missing required PHP extensions before downloading an artifact', fun
     $result = app(MarketplaceInstaller::class)->install('secure-probe', '1.0.0', 'stable');
 
     expect($result['success'])->toBeFalse()->and($result['error'])->toContain('extension');
-    Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://artifacts.test/'));
+    Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://8.8.8.8/'));
 });
 
 it('rejects path traversal archives even with valid signed integrity metadata', function () {
@@ -292,7 +316,7 @@ function fakeMarketplaceRelease(string $archive, array $manifest, string $keypai
 {
     config()->set('invoiceshelf.base_url', 'https://marketplace.test');
     config()->set('invoiceshelf.marketplace.public_keys', ['test-key' => base64_encode(sodium_crypto_sign_publickey($keypair))]);
-    $artifact = [...$manifest['artifact'], 'download_url' => 'https://artifacts.test/secure-probe.zip', 'expires_at' => now()->addMinute()->toIso8601String(), ...$artifactChanges];
+    $artifact = [...$manifest['artifact'], 'download_url' => 'https://8.8.8.8/secure-probe.zip', 'expires_at' => now()->addMinute()->toIso8601String(), ...$artifactChanges];
     $envelope = [
         'success' => true, 'manifest' => $manifest,
         'signature' => base64_encode(sodium_crypto_sign_detached(CanonicalJson::encode($manifest), sodium_crypto_sign_secretkey($keypair))),
@@ -300,7 +324,7 @@ function fakeMarketplaceRelease(string $archive, array $manifest, string $keypai
     ];
     Http::fake([
         'https://marketplace.test/api/marketplace/v1/modules/secure-probe/releases/1.0.0/download' => Http::response($envelope),
-        'https://artifacts.test/*' => Http::response($archive),
+        'https://8.8.8.8/*' => Http::response($archive),
     ]);
 }
 
@@ -407,10 +431,10 @@ function fakeBundledRelease(string $archive, array $manifest, string $keypair, s
         'success' => true, 'manifest' => $manifest,
         'signature' => base64_encode(sodium_crypto_sign_detached(CanonicalJson::encode($manifest), sodium_crypto_sign_secretkey($keypair))),
         'key_id' => 'test-key', 'release_state' => 'published', 'yanked_reason' => null,
-        'artifact' => [...$manifest['artifact'], 'download_url' => "https://artifacts.test/secure-probe-{$version}.zip", 'expires_at' => now()->addMinute()->toIso8601String()],
+        'artifact' => [...$manifest['artifact'], 'download_url' => "https://8.8.8.8/secure-probe-{$version}.zip", 'expires_at' => now()->addMinute()->toIso8601String()],
     ];
     Http::fake([
         "https://marketplace.test/api/marketplace/v1/modules/secure-probe/releases/{$version}/download" => Http::response($envelope),
-        "https://artifacts.test/secure-probe-{$version}.zip" => Http::response($archive),
+        "https://8.8.8.8/secure-probe-{$version}.zip" => Http::response($archive),
     ]);
 }

@@ -1,9 +1,14 @@
 <?php
 
+// Distribution keys are pinned in the application release, never in the remote registry.
+$distributionKeys = [];
+
 return [
+    'registry_url' => env('SALDAR_MARKETPLACE_REGISTRY_URL', 'https://raw.githubusercontent.com/AnonymousWebHacker/Saldar/3.1/marketplace/registry.json'),
+    'registry_hosts' => explode(',', (string) env('SALDAR_MARKETPLACE_REGISTRY_HOSTS', 'raw.githubusercontent.com')),
     'releases_file' => env('SALDAR_MARKETPLACE_RELEASES_FILE'),
-    'public_keys' => json_decode((string) env('SALDAR_MARKETPLACE_PUBLIC_KEYS', '{}'), true) ?: [],
-    'artifact_hosts' => array_filter(array_map('trim', explode(',', (string) env('SALDAR_MARKETPLACE_ARTIFACT_HOSTS', '')))),
+    'public_keys' => array_replace($distributionKeys, (array) json_decode((string) env('SALDAR_MARKETPLACE_PUBLIC_KEYS', '{}'), true)),
+    'artifact_hosts' => array_filter(array_map('trim', explode(',', (string) env('SALDAR_MARKETPLACE_ARTIFACT_HOSTS', 'github.com,release-assets.githubusercontent.com,objects.githubusercontent.com')))),
 
     'modules' => [
         'sunat-manager' => [

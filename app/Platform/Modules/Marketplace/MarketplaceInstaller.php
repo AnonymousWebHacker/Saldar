@@ -27,6 +27,7 @@ class MarketplaceInstaller
         private YapeGitHubRelease $github,
         private SaldarMarketplace $saldar,
         private MarketplaceReleaseVerifier $verifier,
+        private SaldarMarketplaceTransport $saldarTransport,
     ) {}
 
     /**
@@ -77,6 +78,8 @@ class MarketplaceInstaller
             $zipPath = $workspace.'/artifact.zip';
             if ($githubUpdate) {
                 $this->github->download($artifact, $zipPath);
+            } elseif ($saldarModule) {
+                $this->saldarTransport->download($artifact['download_url'], $zipPath, $artifact['bytes'], (array) config('saldar_marketplace.artifact_hosts'), 30);
             } else {
                 $this->downloadArtifact($artifact, $zipPath);
             }

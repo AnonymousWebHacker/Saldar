@@ -273,7 +273,7 @@ class PrivateNetworkGuard
      *
      * @return array<int, string>
      */
-    private static function resolveHost(string $host): array
+    public static function resolveHost(string $host): array
     {
         $ips = [];
 
