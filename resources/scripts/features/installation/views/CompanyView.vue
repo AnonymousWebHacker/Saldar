@@ -2,20 +2,38 @@
   <BaseWizardStep
     :title="$t(registerCompany ? 'wizard.company_info' : 'wizard.register_company_question')"
     :description="$t(registerCompany ? 'wizard.company_info_desc' : 'wizard.register_company_optional')"
+    :step-title-class="['text-2xl font-semibold leading-7 text-heading', !registerCompany && 'text-center'].filter(Boolean).join(' ')"
+    :step-description-class="['mt-3 mb-6 text-sm leading-relaxed text-muted', !registerCompany && 'mx-auto max-w-lg text-center'].filter(Boolean).join(' ')"
   >
-    <div v-if="!registerCompany" class="flex flex-wrap gap-3 mt-6">
-      <BaseButton type="button" :disabled="isSkipping" @click="registerCompany = true">
-        {{ $t('wizard.register_company') }}
-      </BaseButton>
-      <BaseButton
+    <div v-if="!registerCompany" class="mx-auto grid w-full max-w-xl grid-cols-1 gap-4 sm:grid-cols-2">
+      <button
         type="button"
-        variant="primary-outline"
-        :loading="isSkipping"
         :disabled="isSkipping"
+        class="group flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-line-default bg-surface p-6 text-center shadow-xs transition hover:border-primary-500 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-55"
+        @click="registerCompany = true"
+      >
+        <span class="flex size-14 items-center justify-center rounded-xl bg-primary-500/10 text-primary-500">
+          <BaseIcon name="BuildingOfficeIcon" class="!size-7" aria-hidden="true" />
+        </span>
+        <span class="text-base font-semibold text-heading">{{ $t('wizard.register_company') }}</span>
+        <span class="text-sm leading-relaxed text-muted">{{ $t('wizard.register_company_card_desc') }}</span>
+        <BaseIcon name="ArrowRightIcon" class="!size-4 text-primary-500 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        :disabled="isSkipping"
+        :aria-busy="isSkipping"
+        class="group flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-line-default bg-surface p-6 text-center shadow-xs transition hover:border-primary-500 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-55"
         @click="skipCompany"
       >
-        {{ $t('wizard.skip_company') }}
-      </BaseButton>
+        <span class="flex size-14 items-center justify-center rounded-xl bg-surface-muted text-body">
+          <BaseIcon name="ShieldCheckIcon" class="!size-7" aria-hidden="true" />
+        </span>
+        <span class="text-base font-semibold text-heading">{{ $t('wizard.skip_company') }}</span>
+        <span class="text-sm leading-relaxed text-muted">{{ $t('wizard.skip_company_card_desc') }}</span>
+        <BaseIcon v-if="isSkipping" name="ArrowPathIcon" class="!size-4 animate-spin text-primary-500" aria-hidden="true" />
+        <BaseIcon v-else name="ArrowRightIcon" class="!size-4 text-primary-500 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      </button>
     </div>
     <form v-else @submit.prevent="next">
       <div class="grid grid-cols-1 mb-4 md:grid-cols-2 md:mb-6">
