@@ -415,8 +415,8 @@
                 <b>@lang('pdf_bill_to')</b> <br>
 
                 {!! $billing_address !!}
-                @if (!empty($recipient_ruc))
-                    <div>RUC {{ $recipient_ruc }}</div>
+                @if (!empty($recipient_fiscal_identity))
+                    <div>{{ $recipient_fiscal_identity['type'] }} {{ $recipient_fiscal_identity['number'] }}</div>
                 @endif
             @endif
         </div>

@@ -360,6 +360,8 @@ class InvoiceService implements InvoicePdfDataProvider
             : null;
         $isPeruvian = $company->address?->country?->code === 'PE';
 
+        $recipientFiscalIdentity = $invoice->recipientFiscalIdentity();
+
         View::share([
             'invoice' => $invoice,
             'customFields' => $customFields,
@@ -371,7 +373,8 @@ class InvoiceService implements InvoicePdfDataProvider
             'logo' => $logo ?? null,
             'taxes' => $taxes,
             'issuer_ruc' => $isPeruvian ? $company->tax_id : null,
-            'recipient_ruc' => $isPeruvian ? $invoice->customer?->tax_id : null,
+            'recipient_fiscal_identity' => $recipientFiscalIdentity,
+            'recipient_ruc' => ($recipientFiscalIdentity['type'] ?? null) === 'RUC' ? $recipientFiscalIdentity['number'] : null,
             'invoice_share_link' => $publicLink === null ? null : [
                 'url' => $publicLink,
                 'can_pay' => $paymentLink !== null || $this->customerCheckoutAvailable($invoice, forEmail: $prepareDraft),

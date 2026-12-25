@@ -70,6 +70,19 @@ class SalesServiceProvider extends ServiceProvider
             }
         });
 
+        Invoice::saving(function (Invoice $invoice): void {
+            $recipientChanged = $invoice->isDirty(['company_id', 'customer_id']);
+            if ($recipientChanged) {
+                $invoice->unsetRelation('customer')->unsetRelation('company');
+                $invoice->recipient_fiscal_identity = null;
+            }
+
+            if (in_array($invoice->status, [Invoice::STATUS_SENT, Invoice::STATUS_VIEWED, Invoice::STATUS_COMPLETED], true)
+                && ($recipientChanged || ! $invoice->exists || $invoice->getRawOriginal('status') === Invoice::STATUS_DRAFT)) {
+                $invoice->recipient_fiscal_identity = $invoice->currentRecipientFiscalIdentity() ?? [];
+            }
+        });
+
         Invoice::saved(function (Invoice $invoice): void {
             if ($invoice->status === Invoice::STATUS_SENT
                 && ! $invoice->isCreditNote()

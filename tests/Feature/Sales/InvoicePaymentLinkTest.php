@@ -179,7 +179,7 @@ test('the PDF prints the public invoice link with a QR code of it', function () 
 });
 
 test('Peruvian invoice PDFs show issuer and recipient RUC separately', function () {
-    $invoice = invoiceWithBalance($this);
+    $invoice = invoiceWithBalance($this, ['status' => Invoice::STATUS_DRAFT]);
     $invoice->company->update(['tax_id' => '20000000001']);
     $invoice->company->address()->updateOrCreate([], ['country_id' => Country::query()->where('code', 'PE')->value('id')]);
     $invoice->customer->update(['tax_id' => '10000000002']);
@@ -189,6 +189,42 @@ test('Peruvian invoice PDFs show issuer and recipient RUC separately', function 
         ->assertSee('RUC 20000000001')
         ->assertSee('RUC 10000000002');
 });
+
+test('invoice PDFs retain the selected recipient document after issuance', function (string $template, ?string $type, ?string $expected) {
+    if ($type !== null) {
+        $this->customer->forceFill([
+            'dni' => '01234567',
+            'ruc' => '10123456789',
+            'fiscal_document_type' => $type,
+        ])->save();
+    }
+
+    $invoice = invoiceWithBalance($this, ['template_name' => $template]);
+    $this->customer->forceFill([
+        'dni' => '87654321',
+        'ruc' => null,
+        'fiscal_document_type' => 'dni',
+    ])->save();
+
+    $url = "/invoices/pdf/{$invoice->unique_hash}";
+    $preview = get($url.'?preview')->assertOk()
+        ->assertDontSee('87654321')
+        ->assertDontSee($type === 'dni' ? 'RUC 10123456789' : 'DNI 01234567');
+
+    if ($expected !== null) {
+        $preview->assertSee($expected);
+    } else {
+        $preview->assertDontSee('10123456789');
+    }
+
+    $pdf = get($url)->assertOk();
+    expect($pdf->headers->get('content-type'))->toContain('application/pdf')
+        ->and($pdf->getContent())->toStartWith('%PDF-');
+})->with([
+    ['invoice1', 'dni', 'DNI 01234567'],
+    ['invoice2', 'ruc', 'RUC 10123456789'],
+    ['invoice3', null, null],
+]);
 
 test('the QR code can be switched off and the link stays', function () {
     setCompanyPaymentLink($this, PAYMENT_TEMPLATE_LINK);

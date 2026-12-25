@@ -114,9 +114,10 @@ class Invoice extends Model implements HasMedia
         'id',
         'public_token',
         'public_token_issued_on',
+        'recipient_fiscal_identity',
     ];
 
-    protected $hidden = ['public_token', 'public_token_issued_on'];
+    protected $hidden = ['public_token', 'public_token_issued_on', 'recipient_fiscal_identity'];
 
     /**
      * Columns the pre-cast date handling used to hydrate as instances.
@@ -162,6 +163,7 @@ class Invoice extends Model implements HasMedia
             'discount_val' => 'integer',
             'exchange_rate' => 'float',
             'reminders_paused' => 'boolean',
+            'recipient_fiscal_identity' => 'array',
         ];
     }
 
@@ -679,6 +681,39 @@ class Invoice extends Model implements HasMedia
             && ($properties['invoice_revision'] ?? null) === $this->pdfRevision();
     }
 
+    public function recipientFiscalIdentity(): ?array
+    {
+        return $this->recipient_fiscal_identity ?? $this->currentRecipientFiscalIdentity();
+    }
+
+    public function currentRecipientFiscalIdentity(): ?array
+    {
+        $customer = $this->customer;
+        if (! $customer || (int) $customer->company_id !== (int) $this->company_id) {
+            return null;
+        }
+
+        $type = $customer->fiscal_document_type;
+        if ($type === null && (bool) $customer->dni !== (bool) $customer->ruc) {
+            $type = $customer->dni ? 'dni' : 'ruc';
+        }
+
+        if ($type === 'dni' && $customer->dni) {
+            return ['type' => 'DNI', 'number' => $customer->dni];
+        }
+
+        if ($type === 'ruc' && $customer->ruc) {
+            return ['type' => 'RUC', 'number' => $customer->ruc];
+        }
+
+        if (! $customer->dni && ! $customer->ruc && $customer->tax_id
+            && $this->company?->address?->country?->code === 'PE') {
+            return ['type' => 'RUC', 'number' => $customer->tax_id];
+        }
+
+        return null;
+    }
+
     private function pdfRevision(): string
     {
         $this->loadMissing([
@@ -715,7 +750,7 @@ class Invoice extends Model implements HasMedia
             $rows($this->tableSettings),
             $this->company?->name,
             $this->company?->tax_id,
-            $this->customer?->tax_id,
+            $this->recipientFiscalIdentity(),
             $this->company?->getMedia('logo')->first()?->getKey(),
             $this->company?->address?->getRawOriginal(),
             $this->customer?->billingAddress?->getRawOriginal(),
