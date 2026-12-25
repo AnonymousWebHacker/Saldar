@@ -24,7 +24,7 @@
       <!-- Badges -->
       <div class="absolute top-2.5 end-2.5 flex gap-1.5">
         <span class="bg-white/85 backdrop-blur-sm text-xs px-2 py-0.5 font-medium rounded-md text-heading">
-          {{ data.access_tier === 'premium' ? 'Premium' : 'Public' }}
+          {{ data.install_available === false && !data.installed ? $t('modules.catalog_pending') : data.access_tier === 'premium' ? 'Premium' : 'Public' }}
         </span>
         <span
           v-if="data.installed"
@@ -57,8 +57,8 @@
           alt=""
         />
         <span>{{ data.author_name }}</span>
-        <span v-if="data.latest_module_version" class="ms-auto font-medium text-body">
-          v{{ data.latest_module_version }}
+        <span v-if="data.latest_module_version || data.catalog_version" class="ms-auto font-medium text-body">
+          v{{ data.latest_module_version ?? data.catalog_version }}
         </span>
       </div>
 

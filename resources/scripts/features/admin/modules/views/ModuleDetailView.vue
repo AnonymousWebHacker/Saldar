@@ -46,7 +46,7 @@
                 />
                 {{ moduleData.author_name }}
               </span>
-              <span v-if="moduleData.latest_module_version">
+              <span v-if="moduleData.latest_module_version || moduleData.catalog_version">
                 v{{ moduleVersion }}
               </span>
               <span v-if="updatedAt">
@@ -86,8 +86,11 @@
 
           <!-- Purchased, not installed -->
           <template v-else-if="!moduleData.installed">
+            <p v-if="moduleData.install_available === false" class="text-sm text-muted" role="status">
+              {{ $t(moduleData.latest_module_version ? 'modules.catalog_incompatible' : 'modules.catalog_unavailable') }}
+            </p>
             <BaseButton
-              v-if="moduleData.latest_module_version"
+              v-else-if="moduleData.latest_module_version"
               variant="primary"
               :loading="isInstalling"
               :disabled="isInstalling"
@@ -111,7 +114,7 @@
 
             <div class="flex gap-2">
               <BaseButton
-                v-if="moduleData.update_available && !managed"
+                v-if="canUpdate && !managed"
                 variant="primary"
                 :loading="isInstalling"
                 :disabled="isInstalling"
@@ -127,12 +130,12 @@
                 variant="danger"
                 :loading="isDisabling"
                 :disabled="isDisabling"
-                :class="moduleData.update_available && !managed ? '' : 'flex-1'"
+                :class="canUpdate && !managed ? '' : 'flex-1'"
                 class="flex items-center justify-center"
                 @click="handleDisable"
               >
-                <BaseIcon v-if="!isDisabling" name="NoSymbolIcon" class="h-4 w-4" :class="{ 'me-1.5': !moduleData.update_available || managed }" />
-                <span v-if="!moduleData.update_available || managed">{{ $t('modules.disable') }}</span>
+                <BaseIcon v-if="!isDisabling" name="NoSymbolIcon" class="h-4 w-4" :class="{ 'me-1.5': !canUpdate || managed }" />
+                <span v-if="!canUpdate || managed">{{ $t('modules.disable') }}</span>
               </BaseButton>
               <BaseButton
                 v-else
@@ -470,12 +473,14 @@ const averageRating = computed<number>(() => {
   return parseInt(String(moduleData.value?.average_rating ?? 0), 10)
 })
 
+const canUpdate = computed(() => !!moduleData.value?.update_available && moduleData.value.install_available !== false)
+
 const isModuleInstalled = computed<boolean>(() => {
   return !!(moduleData.value?.installed && moduleData.value?.latest_module_version)
 })
 
 const moduleVersion = computed<string>(() => {
-  return moduleData.value?.installed_module_version ?? moduleData.value?.latest_module_version ?? ''
+  return moduleData.value?.installed_module_version ?? moduleData.value?.latest_module_version ?? moduleData.value?.catalog_version ?? ''
 })
 
 const updatedAt = computed<string>(() => {

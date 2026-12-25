@@ -1,4 +1,9 @@
 {
+  "modules": {
+    "catalog_pending": "Instalación pendiente",
+    "catalog_unavailable": "Todavía no hay un paquete verificado disponible.",
+    "catalog_incompatible": "El paquete más reciente es incompatible con esta instalación."
+  },
   "reports": {
     "send_pdf": "Enviar PDF por correo",
     "sent": "Informe enviado por correo.",

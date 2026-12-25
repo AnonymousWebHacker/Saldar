@@ -29,7 +29,7 @@ export interface ModuleFaq {
 }
 
 export interface Module {
-  id: number
+  id: number | string
   average_rating: number | null
   cover: string | null
   slug: string
@@ -48,6 +48,9 @@ export interface Module {
     extensions?: string[]
     compatible?: boolean
   } | null
+  compatible?: boolean | null
+  catalog_version?: string | null
+  install_available?: boolean | null
   release_state?: 'published' | 'yanked' | string
   yanked_reason?: string | null
   channel?: 'stable' | 'insider'

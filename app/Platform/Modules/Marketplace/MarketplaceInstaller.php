@@ -25,6 +25,8 @@ class MarketplaceInstaller
         private MarketplaceClient $client,
         private MarketplaceOperationLease $operations,
         private YapeGitHubRelease $github,
+        private SaldarMarketplace $saldar,
+        private MarketplaceReleaseVerifier $verifier,
     ) {}
 
     /**
@@ -40,16 +42,16 @@ class MarketplaceInstaller
         $workspace = null;
 
         try {
-            $githubUpdate = $slug === YapeGitHubRelease::SLUG;
+            $saldarModule = $this->saldar->contains($slug);
+            $saldarRelease = $saldarModule ? $this->saldar->release($slug, $channel) : null;
+            $githubUpdate = $slug === YapeGitHubRelease::SLUG && $saldarRelease === null;
             $manifest = null;
             if ($githubUpdate) {
                 $moduleName = YapeGitHubRelease::MODULE;
-                $artifact = $this->github->latest(fresh: true);
-                if (($artifact['version'] ?? null) !== $version) {
-                    throw new RuntimeException('This GitHub release is unavailable. Reload the module details.');
-                }
             } else {
-                $release = $this->release($slug, $version, $channel);
+                $release = $saldarModule
+                    ? ($saldarRelease ?? throw new RuntimeException('No verified Saldar release is available.'))
+                    : $this->release($slug, $version, $channel);
                 $artifact = $release['artifact'];
                 $manifest = $release['manifest'];
                 $moduleName = $this->moduleName($manifest);
@@ -60,6 +62,12 @@ class MarketplaceInstaller
             $installed = InstalledModule::query()->where('name', $moduleName)->first();
             if ($githubUpdate && (! $installed?->installed || ! File::isDirectory(base_path("Modules/{$moduleName}")))) {
                 throw new RuntimeException('GitHub updates require an existing module installation.');
+            }
+            if ($githubUpdate) {
+                $artifact = $this->github->latest(fresh: true);
+                if (($artifact['version'] ?? null) !== $version) {
+                    throw new RuntimeException('This GitHub release is unavailable. Reload the module details.');
+                }
             }
             if ($installed !== null && $installed->installed && version_compare($version, $installed->version, '<=')) {
                 throw new RuntimeException('Downgrades and reinstalling the same release are not permitted.');
@@ -156,54 +164,7 @@ class MarketplaceInstaller
             throw new RuntimeException('Marketplace release request failed.');
         }
 
-        $body = $response->json();
-        if (! is_array($body) || array_diff(array_keys($body), ['success', 'manifest', 'signature', 'key_id', 'artifact', 'release_state', 'yanked_reason']) !== []
-            || ($body['success'] ?? false) !== true || ! is_array($body['manifest'] ?? null)
-            || ! is_array($body['artifact'] ?? null) || ! is_string($body['signature'] ?? null) || ! is_string($body['key_id'] ?? null)) {
-            throw new RuntimeException('Marketplace returned an invalid release response.');
-        }
-
-        if (($body['release_state'] ?? null) !== 'published') {
-            throw new RuntimeException('This release has been yanked and cannot be installed.');
-        }
-
-        $this->assertReleaseManifest($body['manifest'], $body['key_id']);
-        $this->assertEnvelopeArtifact($body['artifact']);
-
-        $signedArtifact = $body['manifest']['artifact'] ?? null;
-        if (! is_array($signedArtifact)
-            || ($signedArtifact['sha256'] ?? null) !== ($body['artifact']['sha256'] ?? null)
-            || ($signedArtifact['bytes'] ?? null) !== ($body['artifact']['bytes'] ?? null)) {
-            throw new RuntimeException('Release artifact integrity fields are not covered by the signed manifest.');
-        }
-
-        $this->verifySignature($body['manifest'], $body['signature'], $body['key_id'] ?? null);
-
-        return ['manifest' => $body['manifest'], 'artifact' => $body['artifact']];
-    }
-
-    private function verifySignature(array $manifest, string $signature, mixed $keyId): void
-    {
-        $signatureBytes = base64_decode($signature, true);
-        if ($signatureBytes === false || strlen($signatureBytes) !== SODIUM_CRYPTO_SIGN_BYTES
-            || ! is_string($keyId) || ! function_exists('sodium_crypto_sign_verify_detached')) {
-            throw new RuntimeException('The release signature cannot be verified.');
-        }
-
-        $keys = config('invoiceshelf.marketplace.public_keys', []);
-        $keys = is_array($keys) ? $keys : [];
-        if (! isset($keys[$keyId]) || ! is_string($keys[$keyId])) {
-            throw new RuntimeException('The release uses an unknown signing key.');
-        }
-
-        $payload = CanonicalJson::encode($manifest);
-        $publicKey = base64_decode($keys[$keyId], true);
-        if ($publicKey !== false && strlen($publicKey) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
-            && sodium_crypto_sign_verify_detached($signatureBytes, $payload, $publicKey)) {
-            return;
-        }
-
-        throw new RuntimeException('The release signature is invalid or was signed by an unpinned key.');
+        return $this->verifier->verify($response->json(), (array) config('invoiceshelf.marketplace.public_keys'));
     }
 
     private function assertCompatible(array $manifest, string $channel): void
@@ -252,94 +213,9 @@ class MarketplaceInstaller
         }
     }
 
-    private function assertReleaseManifest(array $manifest, string $keyId): void
-    {
-        $expected = ['schema_version', 'slug', 'module_name', 'version', 'channel', 'publication', 'compatibility', 'artifact', 'key_id', 'source_commit', 'released_at'];
-        if (array_diff(array_keys($manifest), $expected) !== [] || array_diff($expected, array_keys($manifest)) !== []
-            || ($manifest['schema_version'] ?? null) !== 1 || ($manifest['publication'] ?? null) !== 'published'
-            || ! is_string($manifest['slug'] ?? null) || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $manifest['slug']) !== 1
-            || ! is_string($manifest['module_name'] ?? null) || preg_match('/^[A-Z][A-Za-z0-9]*$/', $manifest['module_name']) !== 1
-            || ! is_string($manifest['version'] ?? null) || ! $this->isSemverVersion($manifest['version'])
-            || ! is_string($manifest['channel'] ?? null) || ! in_array($manifest['channel'], ['stable', 'insider'], true)
-            || ! is_string($manifest['key_id'] ?? null) || $manifest['key_id'] !== $keyId
-            || ! is_string($manifest['source_commit'] ?? null) || preg_match('/^[0-9a-f]{40}$/', $manifest['source_commit']) !== 1
-            || ! is_string($manifest['released_at'] ?? null) || strtotime($manifest['released_at']) === false) {
-            throw new RuntimeException('Signed release manifest has an invalid schema.');
-        }
-
-        if (($manifest['channel'] === 'stable' && str_contains($manifest['version'], '-'))
-            || ($manifest['channel'] === 'insider' && ! str_contains($manifest['version'], '-'))) {
-            throw new RuntimeException('Signed release manifest has an invalid channel/version combination.');
-        }
-
-        $compatibility = $manifest['compatibility'] ?? null;
-        if (! is_array($compatibility) || array_diff(array_keys($compatibility), ['invoiceshelf', 'module_api', 'php', 'extensions']) !== []
-            || array_diff(['invoiceshelf', 'module_api', 'php', 'extensions'], array_keys($compatibility)) !== []
-            || ! is_array($compatibility['extensions']) || ! array_is_list($compatibility['extensions'])) {
-            throw new RuntimeException('Signed release compatibility metadata has an invalid schema.');
-        }
-        foreach (['invoiceshelf', 'module_api', 'php'] as $field) {
-            if (! is_string($compatibility[$field]) || ! $this->isSemverConstraint($compatibility[$field])) {
-                throw new RuntimeException('Signed release compatibility constraint is invalid.');
-            }
-        }
-        foreach ($compatibility['extensions'] as $extension) {
-            if (! is_string($extension) || preg_match('/^ext-[a-z0-9][a-z0-9_-]*$/', $extension) !== 1) {
-                throw new RuntimeException('Signed release extension requirement is invalid.');
-            }
-            if (count(array_keys($compatibility['extensions'], $extension, true)) > 1) {
-                throw new RuntimeException('Signed release extension requirements must not be duplicated.');
-            }
-        }
-        $this->assertReleaseArtifact($manifest['artifact']);
-    }
-
-    private function assertReleaseArtifact(mixed $artifact): void
-    {
-        if (! is_array($artifact) || array_diff(array_keys($artifact), ['sha256', 'bytes']) !== []
-            || array_diff(['sha256', 'bytes'], array_keys($artifact)) !== []
-            || ! is_string($artifact['sha256'] ?? null) || preg_match('/^[a-f0-9]{64}$/', $artifact['sha256']) !== 1
-            || ! is_int($artifact['bytes'] ?? null) || $artifact['bytes'] < 1) {
-            throw new RuntimeException('Release artifact metadata has an invalid schema.');
-        }
-    }
-
-    private function assertEnvelopeArtifact(array $artifact): void
-    {
-        if (array_diff(array_keys($artifact), ['sha256', 'bytes', 'download_url', 'expires_at']) !== []
-            || array_diff(['sha256', 'bytes', 'download_url', 'expires_at'], array_keys($artifact)) !== []
-            || ! is_string($artifact['download_url'] ?? null) || filter_var($artifact['download_url'], FILTER_VALIDATE_URL) === false
-            || ! is_string($artifact['expires_at'] ?? null) || strtotime($artifact['expires_at']) === false
-            || strtotime($artifact['expires_at']) <= now()->getTimestamp()) {
-            throw new RuntimeException('Release download envelope has an invalid artifact.');
-        }
-
-        $this->assertReleaseArtifact([
-            'sha256' => $artifact['sha256'] ?? null,
-            'bytes' => $artifact['bytes'] ?? null,
-        ]);
-    }
-
     private function satisfiesConstraint(string $version, string $constraint): bool
     {
         return ModuleCompatibility::satisfies($version, $constraint);
-    }
-
-    private function isSemverVersion(string $version): bool
-    {
-        return preg_match('/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/', $version) === 1;
-    }
-
-    private function isSemverConstraint(string $constraint): bool
-    {
-        if ($constraint === '' || str_contains($constraint, '||') || str_contains($constraint, '*')) {
-            return false;
-        }
-
-        $version = '(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?';
-        $part = '(?:\^|~|>=|<=|>|<|=)?v?'.$version;
-
-        return preg_match('/^'.$part.'(?:\s+'.$part.')*$/', $constraint) === 1;
     }
 
     private function extractAndValidate(string $zipPath, string $destination, string $slug, string $version, string $moduleName, ?array $manifest): void
@@ -474,8 +350,8 @@ class MarketplaceInstaller
             }
             if (! is_string($package) || ! is_string($constraint)
                 || ($package !== 'php' && $package !== 'invoiceshelf/modules' && ! str_starts_with($package, 'ext-'))
-                || (in_array($package, ['php', 'invoiceshelf/modules'], true) && ! $this->isSemverConstraint($constraint))
-                || (str_starts_with($package, 'ext-') && $constraint !== '*' && ! $this->isSemverConstraint($constraint))) {
+                || (in_array($package, ['php', 'invoiceshelf/modules'], true) && ! $this->verifier->isSemverConstraint($constraint))
+                || (str_starts_with($package, 'ext-') && $constraint !== '*' && ! $this->verifier->isSemverConstraint($constraint))) {
                 throw new RuntimeException('Module packages may only depend on host-provided dependencies.');
             }
         }
@@ -531,7 +407,7 @@ class MarketplaceInstaller
         foreach ($metadata['module_dependencies'] as $dependencySlug => $constraint) {
             if (! is_string($dependencySlug) || $dependencySlug === $slug
                 || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $dependencySlug) !== 1
-                || ! is_string($constraint) || ! $this->isSemverConstraint($constraint)) {
+                || ! is_string($constraint) || ! $this->verifier->isSemverConstraint($constraint)) {
                 throw new RuntimeException('Module dependency declaration is invalid.');
             }
         }

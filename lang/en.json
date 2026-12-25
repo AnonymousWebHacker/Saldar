@@ -1111,6 +1111,9 @@
     "no_devices_description": "Devices signed in with the mobile app appear here."
   },
   "modules": {
+    "catalog_pending": "Installation unavailable",
+    "catalog_unavailable": "A verified package is not available yet.",
+    "catalog_incompatible": "The latest package is incompatible with this installation.",
     "buy_now": "Buy Now",
     "install": "Install",
     "price": "Price",

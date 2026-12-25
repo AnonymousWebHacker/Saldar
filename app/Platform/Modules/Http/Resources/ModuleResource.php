@@ -38,6 +38,8 @@ class ModuleResource extends JsonResource
             'entitlement' => data_get($this->resource, 'entitlement'),
             'compatibility' => $compatibility,
             'compatible' => data_get($this->resource, 'compatible'),
+            'catalog_version' => data_get($this->resource, 'catalog_version'),
+            'install_available' => data_get($this->resource, 'install_available'),
             'release_state' => data_get($this->resource, 'release_state') ?? data_get($release, 'state') ?? 'published',
             'yanked_reason' => data_get($this->resource, 'yanked_reason') ?? data_get($release, 'yanked_reason'),
             'channel' => data_get($this->resource, 'channel') ?? data_get($release, 'channel') ?? 'stable',
@@ -66,7 +68,8 @@ class ModuleResource extends JsonResource
             'installed' => $this->moduleInstalled($installedModule),
             'enabled' => $this->moduleEnabled($installedModule),
             'supports_data_cleanup' => $this->supportsDataCleanup($installedModule),
-            'update_available' => $this->updateAvailable($installedModule, $latestVersion),
+            'update_available' => data_get($this->resource, 'install_available') !== false
+                && $this->updateAvailable($installedModule, $latestVersion),
             'video_link' => data_get($this->resource, 'video_link') ?? data_get($this->resource, 'video.url'),
             'video_thumbnail' => data_get($this->resource, 'video_thumbnail') ?? data_get($this->resource, 'video.thumbnail'),
             'links' => data_get($this->resource, 'links'),

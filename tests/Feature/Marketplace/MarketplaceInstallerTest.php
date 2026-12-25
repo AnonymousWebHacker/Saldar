@@ -1,11 +1,14 @@
 <?php
 
+use App\Domains\Accounts\Models\User;
 use App\Platform\Modules\Marketplace\CanonicalJson;
 use App\Platform\Modules\Marketplace\MarketplaceInstaller;
 use App\Platform\Modules\Marketplace\MarketplaceUninstaller;
 use App\Platform\Modules\Models\Module;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 use Sample\InstallProbe\Widget;
 use Sample\UpgradeProbe\Changed;
 use Sample\UpgradeProbe\Warmup;
@@ -27,6 +30,81 @@ it('installs an exact signed marketplace archive', function () {
         ->and(base_path('Modules/SecureProbe/module.json'))->toBeFile()
         ->and(Module::query()->where('name', 'SecureProbe')->value('version'))->toBe('1.0.0');
 });
+
+it('lists the Saldar modules before installation even when the official catalog is offline', function () {
+    Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
+    Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
+    Sanctum::actingAs(User::findOrFail(1), ['*']);
+    config()->set('invoiceshelf.base_url', 'https://marketplace.test');
+    Http::fake(['https://marketplace.test/*' => Http::failedConnection()]);
+
+    $response = $this->getJson('/api/v1/modules')->assertOk()->assertJsonCount(4, 'data');
+
+    expect(array_column($response->json('data'), 'slug'))->toBe([
+        'sunat-manager', 'payment-gateway-manager', 'sms-manager', 'invoice-designs',
+    ]);
+    foreach ($response->json('data') as $module) {
+        expect($module['installed'])->toBeFalse()
+            ->and($module['install_available'])->toBeFalse()
+            ->and($module['latest_module_version'])->toBeNull();
+    }
+    $this->getJson('/api/v1/modules/sms-manager')->assertOk()
+        ->assertJsonPath('data.install_available', false)
+        ->assertJsonPath('data.catalog_version', '0.2.0');
+    $this->postJson('/api/v1/modules/install', ['slug' => 'sms-manager', 'version' => '0.2.0'])
+        ->assertUnprocessable()->assertJsonPath('success', false);
+    expect(Module::where('installed', true)->count())->toBe(0);
+});
+
+it('only offers and installs a signed Saldar release from a pinned download host', function (string $case, bool $available) {
+    Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
+    Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
+    Sanctum::actingAs(User::findOrFail(1), ['*']);
+    [$archive, $manifest, $keypair] = marketplaceRelease();
+    $artifact = [...$manifest['artifact'], 'download_url' => 'https://artifacts.test/secure-probe.zip', 'expires_at' => now()->addMinute()->toIso8601String()];
+    $signature = base64_encode(sodium_crypto_sign_detached(CanonicalJson::encode($manifest), sodium_crypto_sign_secretkey($keypair)));
+    $registry = tempnam(sys_get_temp_dir(), 'saldar-catalog-');
+    config()->set([
+        'saldar_marketplace.modules.secure-probe' => ['module_name' => 'SecureProbe', 'name' => 'Signed fixture'],
+        'saldar_marketplace.releases_file' => $registry,
+        'saldar_marketplace.public_keys' => ['test-key' => base64_encode(sodium_crypto_sign_publickey($keypair))],
+        'saldar_marketplace.artifact_hosts' => ['artifacts.test'],
+        'app.version' => $case === 'incompatible' ? '2.0.0' : '3.1.0',
+    ]);
+    if ($case === 'untrusted-host') {
+        $artifact['download_url'] = 'https://elsewhere.test/secure-probe.zip';
+    }
+    if ($case === 'modified-manifest') {
+        $manifest['source_commit'] = str_repeat('b', 40);
+    }
+    file_put_contents($registry, json_encode(['secure-probe' => ['stable' => [
+        'success' => true, 'manifest' => $manifest, 'signature' => $signature,
+        'key_id' => 'test-key', 'release_state' => 'published', 'artifact' => $artifact,
+    ]]], JSON_THROW_ON_ERROR));
+    Http::fake(['https://artifacts.test/*' => Http::response($archive)]);
+    Http::preventStrayRequests();
+
+    try {
+        $this->getJson('/api/v1/modules/secure-probe')->assertOk()
+            ->assertJsonPath('data.install_available', $available);
+        $result = $this->postJson('/api/v1/modules/install', ['slug' => 'secure-probe', 'version' => '1.0.0']);
+        if ($available) {
+            $result->assertOk()->assertJsonPath('success', true);
+            expect(Module::query()->where('name', 'SecureProbe')->value('version'))->toBe('1.0.0');
+            Http::assertSentCount(1);
+        } else {
+            $result->assertUnprocessable()->assertJsonPath('success', false);
+            Http::assertNothingSent();
+        }
+    } finally {
+        unlink($registry);
+    }
+})->with([
+    'signed and compatible' => ['valid', true],
+    'incompatible' => ['incompatible', false],
+    'pinned host required' => ['untrusted-host', false],
+    'signature required' => ['modified-manifest', false],
+]);
 
 it('uninstalls a signed module and refreshes the runtime', function () {
     [$archive, $manifest, $keypair] = marketplaceRelease();

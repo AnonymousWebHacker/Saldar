@@ -7,46 +7,51 @@ use App\Platform\Modules\Events\ModuleDisabledEvent;
 use App\Platform\Modules\Events\ModuleEnabledEvent;
 use App\Platform\Modules\Http\Resources\ModuleResource;
 use App\Platform\Modules\Marketplace\MarketplaceClient;
+use App\Platform\Modules\Marketplace\SaldarMarketplace;
 use App\Platform\Modules\Marketplace\YapeGitHubRelease;
 use App\Platform\Modules\Models\Module as ModelsModule;
 use App\Platform\Modules\Runtime\DatabaseActivator;
 use App\Platform\Modules\Runtime\ModuleBundle;
 use App\Platform\Modules\Runtime\ModuleCompatibility;
 use App\Platform\Operations\Managed\ManagedMode;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Nwidart\Modules\Facades\Module;
 
 class ModulesController extends Controller
 {
-    public function index(MarketplaceClient $client)
+    public function index(MarketplaceClient $client, SaldarMarketplace $saldar)
     {
         $this->authorize('manage modules');
 
-        $response = $client->catalog();
-        $body = $response->json();
-        $modules = is_array($body) ? ($body['modules'] ?? $body['data'] ?? null) : null;
-
         $local = $this->localCatalog();
-        if (! $response->successful() || ! is_array($modules)) {
-            return $local->isEmpty()
-                ? response()->json(['error' => 'marketplace_unavailable'], 503)
-                : ModuleResource::collection($local->values());
+        $catalog = $saldar->catalog()->map(fn (array $entry, string $slug) => $this->withLocalDetails($entry, $local->get($slug)));
+        $local = $catalog->union($local);
+        try {
+            $response = $client->catalog();
+            $body = $response->json();
+            $modules = $response->successful() && is_array($body) ? ($body['modules'] ?? $body['data'] ?? null) : null;
+        } catch (ConnectionException) {
+            $modules = null;
         }
 
-        $remote = collect($modules);
+        if (! is_array($modules) && $local->isEmpty()) {
+            return response()->json(['error' => 'marketplace_unavailable'], 503);
+        }
 
-        return ModuleResource::collection($remote->concat(
-            $local->except($remote->pluck('slug')->all())->values(),
-        ));
+        $remote = collect($modules)->keyBy('slug')->except($catalog->keys()->all());
+
+        return ModuleResource::collection($catalog->union($remote)->union($local)->values());
     }
 
-    public function show(string $module, MarketplaceClient $client, YapeGitHubRelease $github)
+    public function show(string $module, MarketplaceClient $client, YapeGitHubRelease $github, SaldarMarketplace $saldar)
     {
         $this->authorize('manage modules');
 
         $local = $this->localCatalog(includeDetails: true)->get($module);
-        if ($module === YapeGitHubRelease::SLUG && $local !== null) {
+        $entry = $saldar->describe($module);
+        if ($module === YapeGitHubRelease::SLUG && $local !== null && $entry === null) {
             $release = ManagedMode::enabled() ? null : $github->latest();
             if ($release !== null && version_compare($release['version'], $local['latest_module_version'], '>')) {
                 $local['latest_module_version'] = $release['version'];
@@ -55,10 +60,28 @@ class ModulesController extends Controller
             return (new ModuleResource($local))->additional(['meta' => ['modules' => []]]);
         }
 
-        $response = $client->module($module);
-        $body = $response->json();
+        if ($entry !== null) {
+            $details = $this->withLocalDetails($entry, $local);
+            if ($module === YapeGitHubRelease::SLUG && $local !== null && $entry['latest_module_version'] === null) {
+                $release = $github->latest();
+                if ($release !== null && version_compare($release['version'], $local['latest_module_version'], '>')) {
+                    $details['latest_module_version'] = $release['version'];
+                    $details['install_available'] = true;
+                }
+            }
 
-        if ($response->successful() && is_array($body) && is_array($body['module'] ?? null)) {
+            return (new ModuleResource($details))->additional(['meta' => ['modules' => []]]);
+        }
+
+        try {
+            $response = $client->module($module);
+            $body = $response->json();
+        } catch (ConnectionException) {
+            $response = null;
+            $body = null;
+        }
+
+        if ($response?->successful() && is_array($body) && is_array($body['module'] ?? null)) {
             $details = $body['module'];
             if (! empty($local['links'])) {
                 $details['links'] = [...($details['links'] ?? []), ...$local['links']];
@@ -76,9 +99,20 @@ class ModulesController extends Controller
             return (new ModuleResource($local))->additional(['meta' => ['modules' => []]]);
         }
 
-        return $response->status() === 404
+        return $response?->status() === 404
             ? response()->json(['error' => 'not_found'], 404)
             : response()->json(['error' => 'marketplace_unavailable'], 503);
+    }
+
+    private function withLocalDetails(array $entry, ?array $local): array
+    {
+        if ($local === null) {
+            return $entry;
+        }
+
+        $entry['latest_module_version'] ??= $local['latest_module_version'];
+
+        return array_replace($local, $entry);
     }
 
     private function localCatalog(bool $includeDetails = false): Collection
