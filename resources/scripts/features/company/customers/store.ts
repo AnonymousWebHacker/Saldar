@@ -39,6 +39,9 @@ export interface CustomerForm {
   currency_id: number | null
   website: string | null
   prefix?: string | null
+  dni?: string | null
+  ruc?: string | null
+  fiscal_document_type?: 'dni' | 'ruc' | null
   tax_id?: string | null
   billing: CustomerFormAddress
   shipping: CustomerFormAddress

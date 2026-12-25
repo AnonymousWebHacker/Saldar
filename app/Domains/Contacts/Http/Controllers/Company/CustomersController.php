@@ -89,7 +89,7 @@ class CustomersController extends Controller
 
         $this->withAccountSummaries([$created]);
 
-        return new CustomerResource($created);
+        return new CustomerResource($created, includeFiscalIdentity: true);
     }
 
     public function show(Customer $customer)
@@ -98,7 +98,7 @@ class CustomersController extends Controller
 
         $this->withAccountSummaries([$customer]);
 
-        return new CustomerResource($customer);
+        return new CustomerResource($customer, includeFiscalIdentity: true);
     }
 
     /**
@@ -123,7 +123,7 @@ class CustomersController extends Controller
 
         $this->withAccountSummaries([$saved]);
 
-        return new CustomerResource($saved);
+        return new CustomerResource($saved, includeFiscalIdentity: true);
     }
 
     /**

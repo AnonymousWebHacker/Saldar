@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CustomerFiscalIdentityFields from '../components/CustomerFiscalIdentityFields.vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -355,6 +356,8 @@ async function submitCustomerData(): Promise<void> {
                 @input="v$.currentCustomer.prefix.$touch()"
               />
             </BaseInputGroup>
+
+            <CustomerFiscalIdentityFields />
 
             <BaseInputGroup
               v-if="!useServiceCustomerForm"

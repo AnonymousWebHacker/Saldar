@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CustomerFiscalIdentityFields from './CustomerFiscalIdentityFields.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -322,6 +323,8 @@ function closeCustomerModal(): void {
                   />
                 </BaseInputGroup>
               </BaseInputGrid>
+
+              <CustomerFiscalIdentityFields />
 
               <BaseInputGroup v-if="!useServiceCustomerForm" :label="$t('customers.tax_id')">
                 <BaseInput

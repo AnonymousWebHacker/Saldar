@@ -37,6 +37,9 @@ export interface Customer {
   available_credit?: number | null
   account_balance?: number | null
   prefix: string | null
+  dni?: string | null
+  ruc?: string | null
+  fiscal_document_type?: 'dni' | 'ruc' | null
   tax_id: string | null
   billing?: Address
   shipping?: Address

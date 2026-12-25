@@ -18,7 +18,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class CustomerResource extends JsonResource
 {
-    public function __construct($resource, private readonly bool $preview = false)
+    public function __construct($resource, private readonly bool $preview = false, private readonly bool $includeFiscalIdentity = false)
     {
         parent::__construct($resource);
     }
@@ -69,6 +69,9 @@ class CustomerResource extends JsonResource
             'base_account_balance' => $this->base_account_balance,
             'prefix' => $this->prefix,
             'tax_id' => $this->tax_id,
+            'dni' => $this->when($this->includeFiscalIdentity, fn () => $this->dni),
+            'ruc' => $this->when($this->includeFiscalIdentity, fn () => $this->ruc),
+            'fiscal_document_type' => $this->when($this->includeFiscalIdentity, fn () => $this->fiscal_document_type),
             'billing' => $this->when(
                 $this->billingAddress !== null,
                 fn () => new AddressResource($this->billingAddress)

@@ -53,6 +53,9 @@ class Customer extends Authenticatable implements HasMedia
     protected $hidden = [
         'password',
         'remember_token',
+        'dni',
+        'ruc',
+        'fiscal_document_type',
     ];
 
     protected $with = [

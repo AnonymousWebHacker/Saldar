@@ -164,6 +164,26 @@ test('create customer', function () {
     ]);
 });
 
+test('customer detail saves both documents and lets staff choose the fiscal document', function () {
+    $contact = Customer::factory()->raw([
+        'dni' => '00000001',
+        'ruc' => '00000000002',
+        'fiscal_document_type' => 'dni',
+    ]);
+    $id = postJson('api/v1/customers', $contact)->assertOk()
+        ->assertJsonPath('data.dni', '00000001')
+        ->assertJsonPath('data.ruc', '00000000002')->json('data.id');
+
+    putJson("api/v1/customers/{$id}", [...$contact, 'fiscal_document_type' => 'ruc'])
+        ->assertOk()->assertJsonPath('data.fiscal_document_type', 'ruc');
+    getJson("api/v1/customers/{$id}")->assertOk()->assertJsonPath('data.dni', '00000001');
+    putJson("api/v1/customers/{$id}", [...$contact, 'ruc' => null, 'fiscal_document_type' => 'ruc'])
+        ->assertUnprocessable()->assertJsonValidationErrors('ruc');
+    postJson('api/v1/customers', [...$contact, 'dni' => '123'])
+        ->assertUnprocessable()->assertJsonValidationErrors('dni');
+    getJson('api/v1/customers')->assertOk()->assertJsonMissingPath('data.0.dni');
+});
+
 test('store validates using a form request', function () {
     $this->assertActionUsesFormRequest(
         CustomersController::class,

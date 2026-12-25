@@ -36,6 +36,9 @@ class CustomerRequest extends FormRequest
         'phone',
         'prefix',
         'tax_id',
+        'dni',
+        'ruc',
+        'fiscal_document_type',
         'company_name',
         'contact_name',
         'website',
@@ -90,6 +93,9 @@ class CustomerRequest extends FormRequest
         $rules = [
             'name' => ['required'],
             'email' => $this->emailRules(),
+            'dni' => ['sometimes', 'nullable', 'string', 'regex:/\A[0-9]{8}\z/'],
+            'ruc' => ['sometimes', 'nullable', 'string', 'regex:/\A[0-9]{11}\z/'],
+            'fiscal_document_type' => ['sometimes', 'nullable', Rule::in(['dni', 'ruc'])],
         ];
 
         foreach (self::OPTIONAL_FIELDS as $field) {
@@ -112,6 +118,13 @@ class CustomerRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $this->validateCustomFieldAnswers($validator);
+        $validator->after(function (Validator $validator): void {
+            $customer = $this->route('customer');
+            $type = $this->input('fiscal_document_type', $customer?->fiscal_document_type);
+            if (in_array($type, ['dni', 'ruc'], true) && ! $this->input($type, $customer?->{$type})) {
+                $validator->errors()->add($type, __('validation.required', ['attribute' => strtoupper($type)]));
+            }
+        });
     }
 
     /**

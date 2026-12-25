@@ -184,7 +184,7 @@
     "paid_status": "Estado de pago"
   },
   "members": { "edit_member": "Editar miembro", "updated_message": "Miembro actualizado" },
-  "customers": { "full_name": "Nombre y apellidos", "applied": "Importe aplicado" },
+  "customers": { "fiscal_document": "Documento fiscal", "fiscal_document_unselected": "Sin seleccionar", "full_name": "Nombre y apellidos", "applied": "Importe aplicado" },
   "payments": { "unapplied_credit": "Crédito sin aplicar", "payment_processor": "Procesador del pago" },
   "inbox": {
     "title": "Notificaciones",

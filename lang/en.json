@@ -417,6 +417,8 @@
     "too_long": "Pick a range of up to {years} years"
   },
   "customers": {
+    "fiscal_document": "Fiscal document",
+    "fiscal_document_unselected": "None selected",
     "full_name": "First and last name",
     "title": "Customers",
     "prefix": "Prefix",
