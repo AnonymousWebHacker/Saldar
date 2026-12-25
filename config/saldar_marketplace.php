@@ -35,7 +35,7 @@ return [
             'module_name' => 'InvoiceDesigns',
             'name' => 'Invoice Designs',
             'short_description' => 'Personaliza el PDF de tus facturas con diseños predefinidos y vista previa.',
-            'catalog_version' => '0.1.1',
+            'catalog_version' => '0.1.2',
         ],
     ],
 ];

@@ -37,5 +37,117 @@
         "expires_at": "2027-01-08T21:40:35+00:00"
       }
     }
+  },
+  "payment-gateway-manager": {
+    "stable": {
+      "success": true,
+      "release_state": "published",
+      "manifest": {
+        "schema_version": 1,
+        "slug": "payment-gateway-manager",
+        "module_name": "PaymentGatewayManager",
+        "version": "1.3.1",
+        "channel": "stable",
+        "publication": "published",
+        "compatibility": {
+          "invoiceshelf": ">=3.0.0-alpha.17 <4.0.0",
+          "module_api": "^1.4.0",
+          "php": "^8.4.0",
+          "extensions": [
+            "ext-json"
+          ]
+        },
+        "artifact": {
+          "bytes": 317120,
+          "sha256": "0d218c978176894f31ed315078705fde479d7017e428184235b469d9a503f4da"
+        },
+        "key_id": "saldar-distribution-v1",
+        "source_commit": "6b8a6768b217e49dec3160836bc79f23a4daa70e",
+        "released_at": "2026-12-25T21:40:35+00:00"
+      },
+      "key_id": "saldar-distribution-v1",
+      "signature": "xW8iPSOzTnlChA3MDUkndUN7c/oLiK8ky0fFLTVmHZqWIiKoM9Zw1F6Df2EFnqHXWVsrUJqBur/Mat8CSZfyCA==",
+      "artifact": {
+        "bytes": 317120,
+        "sha256": "0d218c978176894f31ed315078705fde479d7017e428184235b469d9a503f4da",
+        "download_url": "https://github.com/AnonymousWebHacker/module-n8n-yape/releases/download/v1.3.1/PaymentGatewayManager.zip",
+        "expires_at": "2027-01-08T21:40:35+00:00"
+      }
+    }
+  },
+  "sms-manager": {
+    "stable": {
+      "success": true,
+      "release_state": "published",
+      "manifest": {
+        "schema_version": 1,
+        "slug": "sms-manager",
+        "module_name": "SmsManager",
+        "version": "0.2.1",
+        "channel": "stable",
+        "publication": "published",
+        "compatibility": {
+          "invoiceshelf": ">=3.0.0-alpha.12 <4.0.0",
+          "module_api": "^1.6.0",
+          "php": "^8.4.0",
+          "extensions": [
+            "ext-json",
+            "ext-mbstring"
+          ]
+        },
+        "artifact": {
+          "bytes": 227940,
+          "sha256": "0a2b9b4cd05717c20eb6a45a4c833750f501d737d42464279069b87a32b687c6"
+        },
+        "key_id": "saldar-distribution-v1",
+        "source_commit": "33e207175eb751c3fa97821c362b5fd27245f4dd",
+        "released_at": "2026-12-25T21:40:35+00:00"
+      },
+      "key_id": "saldar-distribution-v1",
+      "signature": "ObHVGBR39QFvcCkjHw4l170mAK9TRU4qOA3CsA+wWo+RZji+Sm5tOsa9lfjKpxuQ79NequY7BlOlnSbZMiDfBA==",
+      "artifact": {
+        "bytes": 227940,
+        "sha256": "0a2b9b4cd05717c20eb6a45a4c833750f501d737d42464279069b87a32b687c6",
+        "download_url": "https://github.com/AnonymousWebHacker/SMS-Manager/releases/download/v0.2.1/SmsManager.zip",
+        "expires_at": "2027-01-08T21:40:35+00:00"
+      }
+    }
+  },
+  "invoice-designs": {
+    "stable": {
+      "success": true,
+      "manifest": {
+        "schema_version": 1,
+        "slug": "invoice-designs",
+        "module_name": "InvoiceDesigns",
+        "version": "0.1.2",
+        "channel": "stable",
+        "publication": "published",
+        "compatibility": {
+          "invoiceshelf": ">=3.0.0-alpha.17 <4.0.0",
+          "module_api": "^1.4.0",
+          "php": "^8.4.0",
+          "extensions": [
+            "ext-json"
+          ]
+        },
+        "artifact": {
+          "bytes": 1138263,
+          "sha256": "14827976cf03a65ea921646eea208e91c6fdb847b72bc61555b8c1b98ebe96e3"
+        },
+        "key_id": "saldar-distribution-v1",
+        "source_commit": "4db9a131d663efb234ab597fe6e28d49504971d5",
+        "released_at": "2026-12-25T21:45:27+00:00"
+      },
+      "signature": "Edr3088cWGZpsQs9Jw+TXlCD0DyjKC1h2bmY4RkVnfH0HIZ5rqiaPsW0qWdeMJSoijOjWuqU7+shYOZIanm9Cw==",
+      "key_id": "saldar-distribution-v1",
+      "release_state": "published",
+      "artifact": {
+        "bytes": 1138263,
+        "sha256": "14827976cf03a65ea921646eea208e91c6fdb847b72bc61555b8c1b98ebe96e3",
+        "download_url": "https://github.com/AnonymousWebHacker/module-invoice-designs/releases/download/0.1.2/InvoiceDesigns.zip",
+        "expires_at": "2027-01-08T21:45:27+00:00"
+      }
+    }
   }
 }
