@@ -1,1 +1,41 @@
-{}
+{
+  "sunat-manager": {
+    "stable": {
+      "success": true,
+      "release_state": "published",
+      "manifest": {
+        "schema_version": 1,
+        "slug": "sunat-manager",
+        "module_name": "SunatManager",
+        "version": "0.4.1",
+        "channel": "stable",
+        "publication": "published",
+        "compatibility": {
+          "invoiceshelf": ">=3.0.0-alpha.12 <4.0.0",
+          "module_api": "^1.4.0",
+          "php": "^8.4.0",
+          "extensions": [
+            "ext-json",
+            "ext-mbstring",
+            "ext-zip"
+          ]
+        },
+        "artifact": {
+          "bytes": 384843,
+          "sha256": "5620f1fbe131b57b9df3a5f12829146cec2bac5242a811e8679457071a90fb43"
+        },
+        "key_id": "saldar-distribution-v1",
+        "source_commit": "e9b854b34525f49af612b30b6e22bfcba366d726",
+        "released_at": "2026-12-25T21:40:35+00:00"
+      },
+      "key_id": "saldar-distribution-v1",
+      "signature": "D0U0j1q5riMAid1+IQnTffqmSU2u/JXF9SohwYKlb0wqBFhDvc79XK8/STEC++8nR59k0QEGJ3rZ7pK+9hFBCw==",
+      "artifact": {
+        "bytes": 384843,
+        "sha256": "5620f1fbe131b57b9df3a5f12829146cec2bac5242a811e8679457071a90fb43",
+        "download_url": "https://github.com/AnonymousWebHacker/SUNAT-Manager/releases/download/v0.4.1/SunatManager.zip",
+        "expires_at": "2027-01-08T21:40:35+00:00"
+      }
+    }
+  }
+}
