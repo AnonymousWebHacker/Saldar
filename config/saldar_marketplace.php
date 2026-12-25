@@ -1,7 +1,9 @@
 <?php
 
 // Distribution keys are pinned in the application release, never in the remote registry.
-$distributionKeys = [];
+$distributionKeys = [
+    'saldar-distribution-v1' => '7j7lZuiOwuanNtp0AVVjpYgtuciZBk5n+34FHwYZ40s=',
+];
 
 return [
     'registry_url' => env('SALDAR_MARKETPLACE_REGISTRY_URL', 'https://raw.githubusercontent.com/AnonymousWebHacker/Saldar/3.1/marketplace/registry.json'),

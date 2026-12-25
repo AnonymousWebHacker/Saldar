@@ -35,7 +35,10 @@ it('lists the Saldar modules before installation even when the official catalog 
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
     Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
     Sanctum::actingAs(User::findOrFail(1), ['*']);
-    config()->set('invoiceshelf.base_url', 'https://marketplace.test');
+    config()->set([
+        'invoiceshelf.base_url' => 'https://marketplace.test',
+        'saldar_marketplace.registry_url' => null,
+    ]);
     Http::fake(['https://marketplace.test/*' => Http::failedConnection()]);
 
     $response = $this->getJson('/api/v1/modules')->assertOk()->assertJsonCount(4, 'data');
