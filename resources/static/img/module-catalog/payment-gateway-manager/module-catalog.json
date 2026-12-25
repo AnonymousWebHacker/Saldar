@@ -1,0 +1,41 @@
+{
+  "long_description": "Centraliza las pasarelas de pago de cada empresa en Saldar. Conecta Mercado Pago Checkout Pro mediante OAuth cuando la aplicación esté configurada y recibe avisos de Yape y Plin a través de Android y n8n. Yape puede conciliar cobros por código, importe y empresa; los avisos de Plin quedan para revisión manual. Los clientes consultan su factura y pagan mediante las opciones habilitadas. Los fondos llegan a la cuenta del negocio, no a Saldar. Las disponibilidades dependen de la configuración y de cada proveedor.",
+  "highlights": [
+    "Mercado Pago Checkout Pro: conexión OAuth independiente por empresa.",
+    "Yape por notificaciones: conciliación por código, importe, tiempo y empresa.",
+    "Plin por notificaciones: recepción de avisos para revisión manual.",
+    "Enlaces de pago vinculados a las facturas pendientes y registro de cobros verificados.",
+    "Fondos directos a la cuenta receptora del negocio.",
+    "Culqi: por evaluar; no está disponible para conectar."
+  ],
+  "screenshots": [
+    "conexiones-empresa.png",
+    "factura-pago.png"
+  ],
+  "faq": [
+    {
+      "question": "¿Qué pasarelas puedo usar ahora?",
+      "answer": "Yape permite conciliar y Plin permite revisar los avisos. Mercado Pago requiere configurar la app de Saldar en el servidor. Culqi todavía no está disponible."
+    },
+    {
+      "question": "¿Dónde se configura Yape?",
+      "answer": "En Ajustes de empresa → Pasarelas de pago encontrarás la URL y el token de tu receptor. Configura el QR en el perfil de la empresa. El receptor piloto global anterior sigue disponible por separado."
+    },
+    {
+      "question": "¿Quién recibe el dinero?",
+      "answer": "Los fondos llegan a la cuenta receptora del negocio. Saldar registra o muestra el estado de los cobros; no custodia el dinero."
+    },
+    {
+      "question": "¿Cómo se vincula un pago con su factura?",
+      "answer": "Saldar comprueba el código de operación, el importe en soles y el intervalo del cobro. Si faltan datos o hay más de una coincidencia, la factura no se marca como pagada automáticamente."
+    },
+    {
+      "question": "¿Tengo que pegar un token de Mercado Pago?",
+      "answer": "No. Cuando se habilite la aplicación de Saldar, pulsa Conectar Mercado Pago y autoriza desde tu cuenta. No uses la página de ajustes globales de n8n para esta conexión."
+    },
+    {
+      "question": "¿Qué pasa si el aviso de Yape llega tarde?",
+      "answer": "Si el cliente ya ingresó el código, Saldar espera el aviso de n8n. Un aviso válido podrá completar la conciliación sin que el cliente tenga que volver a ingresarlo."
+    }
+  ]
+}

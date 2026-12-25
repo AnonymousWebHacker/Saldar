@@ -282,7 +282,7 @@
               : 'border-transparent text-body hover:text-heading hover:border-line-strong',
             'whitespace-nowrap py-4 border-b-2 font-medium text-sm',
           ]"
-          @click="activeTab = tab.key"
+          @click="selectedTab = tab.key"
         >
           {{ tab.label }}
         </button>
@@ -451,12 +451,14 @@ const displayVideo = ref<boolean>(false)
 const expandedImage = ref<string | null>(null)
 const thumbnail = ref<string | null>(null)
 const videoUrl = ref<string | null>(null)
-const activeTab = ref<string>('reviews')
+const selectedTab = ref<string | null>(null)
 
 const installationSteps = reactive<InstallationStep[]>([])
 
 const tabs = computed<TabItem[]>(() => [
-  { key: 'reviews', label: t('modules.customer_reviews') },
+  ...(!moduleData.value?.catalog_version || moduleData.value.reviews?.length
+    ? [{ key: 'reviews', label: t('modules.customer_reviews') }]
+    : []),
   { key: 'faq', label: t('modules.faq') },
   { key: 'license', label: t('modules.license') },
 ])
@@ -464,6 +466,8 @@ const tabs = computed<TabItem[]>(() => [
 const moduleData = computed<Module | undefined>(() => {
   return moduleStore.currentModule?.data
 })
+
+const activeTab = computed(() => tabs.value.find((tab) => tab.key === selectedTab.value)?.key ?? tabs.value[0]?.key)
 
 const otherModules = computed<Module[] | undefined>(() => {
   return moduleStore.currentModule?.meta?.modules
@@ -506,6 +510,7 @@ const buyLink = computed<string>(() => {
 })
 
 watch(() => route.params.slug, () => {
+  selectedTab.value = null
   loadData()
 })
 

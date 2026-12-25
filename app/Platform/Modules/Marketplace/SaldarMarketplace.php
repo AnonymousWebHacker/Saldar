@@ -31,7 +31,7 @@ final class SaldarMarketplace
         return collect($this->entries())->map(fn (array $entry, string $slug): array => $this->describe($slug));
     }
 
-    public function describe(string $slug): ?array
+    public function describe(string $slug, bool $includeDetails = false): ?array
     {
         $entry = $this->entries()[$slug] ?? null;
         if ($entry === null) {
@@ -46,6 +46,7 @@ final class SaldarMarketplace
 
         return [
             ...$entry,
+            ...($includeDetails ? $this->details($slug) : []),
             'id' => $slug,
             'slug' => $slug,
             'author_name' => 'Saldar',
@@ -55,6 +56,30 @@ final class SaldarMarketplace
             'compatibility' => $compatibility,
             'compatible' => $compatible,
             'install_available' => $compatible,
+        ];
+    }
+
+    private function details(string $slug): array
+    {
+        $directory = resource_path("static/img/module-catalog/{$slug}");
+        $metadataPath = $directory.'/module-catalog.json';
+        if (! is_file($metadataPath)) {
+            return [];
+        }
+
+        $metadata = json_decode(file_get_contents($metadataPath), true, flags: JSON_THROW_ON_ERROR);
+        $screenshots = [];
+        foreach ($metadata['screenshots'] as $name) {
+            $image = $directory.'/'.$name;
+            $screenshots[] = ['url' => 'data:image/png;base64,'.base64_encode(file_get_contents($image))];
+        }
+
+        return [
+            'long_description' => $metadata['long_description'],
+            'highlights' => $metadata['highlights'],
+            'faq' => $metadata['faq'],
+            'screenshots' => $screenshots,
+            'license' => 'AGPL-3.0-only',
         ];
     }
 

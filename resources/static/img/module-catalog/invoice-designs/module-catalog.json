@@ -1,0 +1,30 @@
+{
+  "long_description": "Edita las plantillas PDF de tus facturas desde Administración → Módulos → Invoice Designs. Parte de un diseño existente, ajusta los colores y el logotipo y revisa el PDF de muestra antes de guardar. Puedes elegir una plantilla para cada factura o establecer una como predeterminada.",
+  "highlights": [
+    "Seis diseños iniciales, incluidos Meridian, Linen y Ledger.",
+    "Vista previa del PDF mientras editas.",
+    "Colores de cabecera y texto personalizables.",
+    "Tamaño y alineación del logotipo ajustables.",
+    "Diseño predeterminado para facturas nuevas.",
+    "Las facturas existentes conservan su revisión asignada mientras el módulo está activo."
+  ],
+  "screenshots": [
+    "meridian-preview.png",
+    "linen-preview.png",
+    "ledger-preview.png"
+  ],
+  "faq": [
+    {
+      "question": "¿Dónde edito las plantillas?",
+      "answer": "Abre Invoice Designs en Ajustes generales o desde su ficha en Administración → Módulos. Elige un diseño y crea una copia para editarlo."
+    },
+    {
+      "question": "¿Qué pasa con las facturas que ya creé?",
+      "answer": "Mientras el módulo esté activo, las facturas existentes conservan la revisión que tenían asignada. Las nuevas pueden usar el diseño actualizado."
+    },
+    {
+      "question": "¿Qué necesita el módulo?",
+      "answer": "La integración de plantillas de Saldar y una versión compatible del núcleo. Puedes consultar la compatibilidad del paquete publicado en esta ficha."
+    }
+  ]
+}

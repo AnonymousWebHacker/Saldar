@@ -51,10 +51,16 @@ it('lists the Saldar modules before installation even when the official catalog 
             ->and($module['install_available'])->toBeFalse()
             ->and($module['latest_module_version'])->toBeNull();
     }
-    $this->getJson('/api/v1/modules/sms-manager')->assertOk()
-        ->assertJsonPath('data.install_available', false)
-        ->assertJsonPath('data.catalog_version', '0.2.0');
-    $this->postJson('/api/v1/modules/install', ['slug' => 'sms-manager', 'version' => '0.2.0'])
+    foreach (['sunat-manager' => 3, 'payment-gateway-manager' => 2, 'sms-manager' => 2, 'invoice-designs' => 3] as $slug => $screenshots) {
+        $details = $this->getJson("/api/v1/modules/{$slug}")->assertOk()
+            ->assertJsonPath('data.install_available', false)
+            ->assertJsonCount($screenshots, 'data.screenshots');
+        expect($details->json('data.long_description'))->not->toBeEmpty()
+            ->and($details->json('data.highlights'))->not->toBeEmpty()
+            ->and($details->json('data.faq'))->not->toBeEmpty()
+            ->and($details->json('data.screenshots.0.url'))->toStartWith('data:image/png;base64,');
+    }
+    $this->postJson('/api/v1/modules/install', ['slug' => 'sms-manager', 'version' => '0.2.1'])
         ->assertUnprocessable()->assertJsonPath('success', false);
     expect(Module::where('installed', true)->count())->toBe(0);
 });

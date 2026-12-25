@@ -50,7 +50,7 @@ class ModulesController extends Controller
         $this->authorize('manage modules');
 
         $local = $this->localCatalog(includeDetails: true)->get($module);
-        $entry = $saldar->describe($module);
+        $entry = $saldar->describe($module, includeDetails: true);
         if ($module === YapeGitHubRelease::SLUG && $local !== null && $entry === null) {
             $release = ManagedMode::enabled() ? null : $github->latest();
             if ($release !== null && version_compare($release['version'], $local['latest_module_version'], '>')) {

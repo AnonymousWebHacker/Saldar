@@ -23,13 +23,13 @@ return [
             'module_name' => 'PaymentGatewayManager',
             'name' => 'Payment Gateway Manager',
             'short_description' => 'Configura pasarelas por empresa y vincula los cobros confirmados con sus facturas.',
-            'catalog_version' => '1.3.0',
+            'catalog_version' => '1.3.1',
         ],
         'sms-manager' => [
             'module_name' => 'SmsManager',
             'name' => 'SMS Manager',
             'short_description' => 'Envía avisos de facturas y recordatorios por SMS desde un teléfono Android vinculado.',
-            'catalog_version' => '0.2.0',
+            'catalog_version' => '0.2.1',
         ],
         'invoice-designs' => [
             'module_name' => 'InvoiceDesigns',

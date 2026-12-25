@@ -1,0 +1,41 @@
+{
+  "long_description": "Automatiza los avisos de facturación por SMS desde Saldar, usando un teléfono Android vinculado a SMS Gateway y su propia SIM. Cada empresa activa las notificaciones y define sus horarios y días de recordatorio antes, el día y después del vencimiento. El administrador global gestiona el dispositivo, las plantillas, las pruebas y el historial. El cliente recibe un mensaje con el enlace de su factura para consultar y pagar. El envío requiere que el dispositivo esté conectado, que exista consentimiento del destinatario y que los avisos cumplan las condiciones del piloto. No envía RCS ni WhatsApp.",
+  "highlights": [
+    "Activación independiente por empresa y permisos por rol.",
+    "Horarios de envío en Perú y recordatorios según el vencimiento.",
+    "Plantillas globales y pruebas individuales con datos ficticios.",
+    "Historial global con estado de entrega, destinatario y paginación.",
+    "Control de duplicados y revisión de facturas aún pendientes antes del envío.",
+    "Envío por la SIM de un Android vinculado; no requiere n8n."
+  ],
+  "screenshots": [
+    "ajustes-globales.png",
+    "historial-sms.png"
+  ],
+  "faq": [
+    {
+      "question": "¿Qué necesito para enviar SMS?",
+      "answer": "Un Android compatible con SMS Gateway, una SIM con servicio SMS, conexión a Internet y los permisos adecuados. El administrador debe vincular el dispositivo con Saldar."
+    },
+    {
+      "question": "¿Quién puede configurar las notificaciones?",
+      "answer": "El propietario de cada empresa o los roles expresamente autorizados pueden activar y programar los avisos en Ajustes de empresa. El dispositivo, las plantillas de prueba y el historial se administran desde la administración global."
+    },
+    {
+      "question": "¿Qué recibe el cliente?",
+      "answer": "Un SMS que informa sobre una factura o su vencimiento e incluye el enlace para consultar y pagar la factura."
+    },
+    {
+      "question": "¿Los mensajes se envían aunque la factura esté pagada?",
+      "answer": "No se deben programar nuevos envíos para facturas que ya estén pagadas. El módulo comprueba si la factura sigue pendiente antes de enviarla."
+    },
+    {
+      "question": "¿Qué pasa si el dispositivo está desconectado?",
+      "answer": "El estado visible refleja la actividad reciente del teléfono. Comprueba la conexión, revisa el estado del envío y evita repetir manualmente un mensaje cuya entrega todavía no esté confirmada."
+    },
+    {
+      "question": "¿Se envían mensajes RCS?",
+      "answer": "No. Esta versión usa SMS convencionales mediante la SIM del teléfono. Los cargos o límites dependen del operador y de las condiciones del plan."
+    }
+  ]
+}

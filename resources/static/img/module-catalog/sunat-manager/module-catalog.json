@@ -1,0 +1,23 @@
+{
+  "long_description": "Vista sandbox del cierre tributario peruano en SaldarAPP. Explora ventas, compras, IGV y resultado antes de renta con datos ficticios. Módulo independiente de SUNAT.",
+  "highlights": [
+    "Ventas, compras y gastos internos en soles.",
+    "Crédito fiscal e IGV por pagar simulados.",
+    "Preparación del cierre y revisión de casillas SIRE previstas en el roadmap."
+  ],
+  "screenshots": [
+    "panel-escritorio.png",
+    "panel-movil.png",
+    "conciliacion.png"
+  ],
+  "faq": [
+    {
+      "question": "¿Qué puedo revisar en el panel?",
+      "answer": "Puedes explorar ventas, compras, gastos, crédito fiscal e IGV por pagar con datos ficticios en soles."
+    },
+    {
+      "question": "¿El módulo presenta declaraciones o paga impuestos?",
+      "answer": "Esta ficha corresponde al modo de demostración. Puedes revisar los datos y la conciliación en sandbox sin presentar declaraciones ni realizar pagos."
+    }
+  ]
+}
