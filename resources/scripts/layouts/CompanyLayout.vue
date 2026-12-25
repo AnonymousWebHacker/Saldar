@@ -160,6 +160,10 @@ async function initializeLayout(): Promise<void> {
   }
 
   if (!res.current_company) {
+    if (res.current_user?.is_super_admin) {
+      await router.replace({ name: 'admin.dashboard' })
+      return
+    }
     if (route.name !== 'no.company') {
       router.push({ name: 'no.company' })
     }

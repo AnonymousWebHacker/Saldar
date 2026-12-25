@@ -1,9 +1,23 @@
 <template>
   <BaseWizardStep
-    :title="$t('wizard.company_info')"
-    :description="$t('wizard.company_info_desc')"
+    :title="$t(registerCompany ? 'wizard.company_info' : 'wizard.register_company_question')"
+    :description="$t(registerCompany ? 'wizard.company_info_desc' : 'wizard.register_company_optional')"
   >
-    <form @submit.prevent="next">
+    <div v-if="!registerCompany" class="flex flex-wrap gap-3 mt-6">
+      <BaseButton type="button" :disabled="isSkipping" @click="registerCompany = true">
+        {{ $t('wizard.register_company') }}
+      </BaseButton>
+      <BaseButton
+        type="button"
+        variant="primary-outline"
+        :loading="isSkipping"
+        :disabled="isSkipping"
+        @click="skipCompany"
+      >
+        {{ $t('wizard.skip_company') }}
+      </BaseButton>
+    </div>
+    <form v-else @submit.prevent="next">
       <div class="grid grid-cols-1 mb-4 md:grid-cols-2 md:mb-6">
         <BaseInputGroup :label="$t('settings.company_info.company_logo')">
           <BaseFileUploader
@@ -107,7 +121,10 @@
         </BaseInputGroup>
       </div>
 
-      <BaseButton :loading="isSaving" :disabled="isSaving" class="mt-4">
+      <BaseButton type="button" variant="primary-outline" :disabled="isSaving" class="mt-4 me-3" @click="registerCompany = false">
+        {{ $t('general.cancel') }}
+      </BaseButton>
+      <BaseButton type="submit" :loading="isSaving" :disabled="isSaving" class="mt-4">
         <template #left="slotProps">
           <BaseIcon v-if="!isSaving" name="ArrowDownOnSquareIcon" :class="slotProps.class" />
         </template>
@@ -127,6 +144,8 @@ import { installClient } from '../../../api/install-client'
 import { API } from '../../../api/endpoints'
 import type { Country } from '../../../types/domain/customer'
 import { useInstallationFeedback } from '../use-installation-feedback'
+import { clearInstallWizardAuth } from '../install-auth'
+import { useCompanyStore } from '../../../stores/company.store'
 
 interface CompanyAddress {
   address_street_1: string
@@ -147,8 +166,10 @@ interface CompanyFormData {
 }
 
 const router = useRouter()
-const { t } = useI18n()
-const { showRequestError } = useInstallationFeedback()
+const { t, locale } = useI18n()
+const { isSuccessfulResponse, showRequestError, showResponseError } = useInstallationFeedback()
+const registerCompany = ref(false)
+const isSkipping = ref(false)
 
 const isFetchingInitialData = ref<boolean>(false)
 const isSaving = ref<boolean>(false)
@@ -223,6 +244,29 @@ function onFileInputChange(
 
 function onFileInputRemove(): void {
   logoFileBlob.value = null
+}
+
+async function skipCompany(): Promise<void> {
+  if (isSkipping.value) return
+  isSkipping.value = true
+
+  try {
+    const { data } = await installClient.post(API.INSTALLATION_SESSION_LOGIN, {
+      skip_company: true,
+      language: locale.value,
+    })
+    if (!isSuccessfulResponse(data)) {
+      showResponseError(data)
+      return
+    }
+    clearInstallWizardAuth()
+    useCompanyStore().setAdminMode(true)
+    await router.replace({ name: 'admin.dashboard' })
+  } catch (error: unknown) {
+    showRequestError(error)
+  } finally {
+    isSkipping.value = false
+  }
 }
 
 async function next(): Promise<void> {
